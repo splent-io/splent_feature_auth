@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=80.3.1", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "splent_feature_auth"
+version = "1.5.8"
+requires-python = ">=3.13"
+authors = [{ name = "DiversoLab", email = "diversolab@us.es" }]
+dependencies = [
+    "email_validator"
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+exclude = ["*.tests", "*.tests.*"]
+
+# ── Feature Contract (auto-generated) ────────────────────────────────────────
+# Do not edit manually — re-run `splent feature:contract --write` to refresh.
+[tool.splent.contract]
+description = "Authentication feature: registration, login, logout, and session management"
+
+[tool.splent.contract.provides]
+routes     = ["/login", "/logout", "/signup/"]
+blueprints = []
+models     = ["User"]
+commands   = []
+hooks      = ["layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
+services   = ["AuthenticationService"]
+signals    = ["user-registered"]
+translations = ["es"]
+docker     = []
+
+[tool.splent.contract.requires]
+features = []
+env_vars = []
+signals  = []
+
+[tool.splent.contract.extensible]
+services  = ["AuthenticationService"]
+templates = ["auth/login_form.html", "auth/signup_form.html", "hooks/anonymous_sidebar_items.html", "hooks/authenticated_sidebar_items.html", "hooks/navbar_anonymous.html", "hooks/navbar_authenticated.html"]
+models    = ["User"]
+hooks     = ["auth.login.form_footer", "auth.signup.form_footer", "layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
+routes    = false
