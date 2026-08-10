@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-07-31 00:18+0000\n"
-"PO-Revision-Date: 2026-03-30 14:31+0000\n"
+"POT-Creation-Date: 2026-08-10 15:11+0000\n"
+"PO-Revision-Date: 2026-08-10 00:00+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
 "Language-Team: es <LL@li.org>\n"
@@ -31,8 +31,10 @@ msgid "Remember me"
 msgstr "No cerrar la sesión"
 
 #: src/splent_io/splent_feature_auth/forms.py:15
-#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:13
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html:17
+#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:23
+#: src/splent_io/splent_feature_auth/templates/hooks/anonymous_sidebar_items.html:7
+#: src/splent_io/splent_feature_auth/templates/hooks/navbar_anonymous.html:1
 #: src/splent_io/splent_feature_auth/templates/hooks/public_nav.html:10
 msgid "Log in"
 msgstr "Entrar"
@@ -41,21 +43,34 @@ msgstr "Entrar"
 msgid "Invalid credentials"
 msgstr "Credenciales incorrectas"
 
-#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:40
+#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:36
 msgid "Your email address"
 msgstr "Tu dirección de correo"
 
-#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:55
+#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:44
 msgid "Your password"
 msgstr "Tu contraseña"
 
+#: src/splent_io/splent_feature_auth/templates/hooks/anonymous_sidebar_items.html:2
+msgid "Let's get started!"
+msgstr "Empecemos"
+
+#: src/splent_io/splent_feature_auth/templates/hooks/authenticated_sidebar_items.html:4
+#: src/splent_io/splent_feature_auth/templates/hooks/navbar_authenticated.html:3
 #: src/splent_io/splent_feature_auth/templates/hooks/public_nav.html:8
 msgid "Log out"
 msgstr "Salir"
+
+#. Admin shell chrome, called from the product base template.
+msgid "Menu"
+msgstr "Menú"
+
+#. Admin shell chrome, called from the product base template.
+msgid "Get started"
+msgstr "Empezar"
 
 #~ msgid "Email %(email)s is already in use"
 #~ msgstr "El email %(email)s ya esta en uso"
 
 #~ msgid "Error creating user"
 #~ msgstr "Error al crear el usuario"
-
