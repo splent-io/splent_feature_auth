@@ -45,7 +45,7 @@ docker     = []
 
 [tool.splent.contract.requires]
 features = []
-env_vars = ["AUTH_LOGIN_LAYOUT", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN"]
+env_vars = ["AUTH_FOOTER_LOGIN", "AUTH_LOGIN_LAYOUT", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN"]
 signals  = []
 
 [tool.splent.contract.extensible]
@@ -60,6 +60,8 @@ routes    = false
 # "Log in" in the public header. A site where staff reach the panel by
 # typing the URL turns it off.
 AUTH_NAV_LOGIN = true
+# A quiet login link in the footer, for sites without one in the nav.
+AUTH_FOOTER_LOGIN = false
 # The shell the sign-in page renders in. Empty means the admin shell,
 # which is what a product that is only a back office has. A product with a
 # public shell names it, so its front door does not look like a different

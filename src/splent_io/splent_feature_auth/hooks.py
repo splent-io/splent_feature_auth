@@ -1,5 +1,6 @@
 from splent_framework.hooks.template_hooks import register_template_hook
 from flask import current_app, render_template, url_for
+from flask_login import current_user
 
 
 # ── Sidebar hooks ─────────────────────────────────────────────────────────────
@@ -55,6 +56,23 @@ def public_nav_account():
 # language switcher. Signing in is the reader's own control rather than a
 # part of the site's navigation, and that is where a reader looks for it.
 register_template_hook("layout.nav.end", public_nav_account)
+
+
+def footer_login_link():
+    """A discreet way in from the footer, for sites that keep it out of the nav.
+
+    Off by default so no existing product's footer changes on upgrade; a
+    product turns it on with AUTH_FOOTER_LOGIN=true. Nothing renders for a
+    signed-in reader, whose account control already sits in the nav end.
+    """
+    if not current_app.config.get("AUTH_FOOTER_LOGIN", False):
+        return ""
+    if current_user.is_authenticated:
+        return ""
+    return render_template("hooks/footer_login.html")
+
+
+register_template_hook("layout.footer", footer_login_link)
 
 
 # ── Script hooks ─────────────────────────────────────────────────────────────
