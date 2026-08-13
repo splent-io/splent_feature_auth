@@ -1,5 +1,6 @@
 from splent_framework.hooks.template_hooks import register_template_hook
-from flask import current_app, render_template, url_for
+from splent_framework.settings.settings_schema import get_config
+from flask import render_template, url_for
 from flask_login import current_user
 
 
@@ -45,9 +46,10 @@ def public_nav_account():
     entry because the entry differs per request, which a static declaration
     cannot express.
 
-    A product with no members area can turn it off with AUTH_NAV_LOGIN=false.
+    A product with no members area can turn it off in the settings panel or
+    with AUTH_NAV_LOGIN=false (the panel value wins at request time).
     """
-    if not current_app.config.get("AUTH_NAV_LOGIN", True):
+    if not get_config("auth").get("nav_login", True):
         return ""
     return render_template("hooks/public_nav.html")
 
@@ -62,10 +64,11 @@ def footer_login_link():
     """A discreet way in from the footer, for sites that keep it out of the nav.
 
     Off by default so no existing product's footer changes on upgrade; a
-    product turns it on with AUTH_FOOTER_LOGIN=true. Nothing renders for a
-    signed-in reader, whose account control already sits in the nav end.
+    product turns it on in the settings panel or with AUTH_FOOTER_LOGIN=true
+    (the panel value wins at request time). Nothing renders for a signed-in
+    reader, whose account control already sits in the nav end.
     """
-    if not current_app.config.get("AUTH_FOOTER_LOGIN", False):
+    if not get_config("auth").get("footer_login", False):
         return ""
     if current_user.is_authenticated:
         return ""

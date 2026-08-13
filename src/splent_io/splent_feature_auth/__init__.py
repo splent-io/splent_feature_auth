@@ -9,8 +9,37 @@ auth_bp = create_blueprint(__name__)
 
 def init_feature(app):
     from .models import User
+    from splent_framework.settings.settings_schema import register_settings
 
     register_service(app, "AuthenticationService", AuthenticationService)
+
+    # Admin-configurable behaviour (framework renders the panel from this
+    # schema). Both hooks render per request, so the panel value takes effect
+    # immediately. AUTH_LOGIN_LAYOUT stays env-only: it names a template of
+    # the product's shell, a structural choice whose valid values depend on
+    # the installed features, and a typo in a panel would break the login
+    # page itself.
+    register_settings(
+        "auth",
+        "Access",
+        [
+            {
+                "key": "nav_login",
+                "type": "bool",
+                "default": "1",
+                "label": "Log in link in the header",
+                "help": "The way in at the far right of the public nav. Off suits a site where staff reach the panel by typing the URL.",
+            },
+            {
+                "key": "footer_login",
+                "type": "bool",
+                "default": "0",
+                "label": "Log in link in the footer",
+                "help": "A quiet way in from the footer, for sites that keep it out of the nav.",
+            },
+        ],
+        icon="log-in",
+    )
 
     login_manager = LoginManager()
     login_manager.init_app(app)
