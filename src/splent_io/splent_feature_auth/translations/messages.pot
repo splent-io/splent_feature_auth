@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-08-10 15:11+0000\n"
+"POT-Creation-Date: 2026-08-16 16:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -33,6 +33,7 @@ msgstr ""
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html:17
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html:23
 #: src/splent_io/splent_feature_auth/templates/hooks/anonymous_sidebar_items.html:7
+#: src/splent_io/splent_feature_auth/templates/hooks/footer_login.html:7
 #: src/splent_io/splent_feature_auth/templates/hooks/navbar_anonymous.html:1
 #: src/splent_io/splent_feature_auth/templates/hooks/public_nav.html:10
 msgid "Log in"
@@ -55,8 +56,13 @@ msgid "Let's get started!"
 msgstr ""
 
 #: src/splent_io/splent_feature_auth/templates/hooks/authenticated_sidebar_items.html:4
+#: src/splent_io/splent_feature_auth/templates/hooks/footer_login.html:5
 #: src/splent_io/splent_feature_auth/templates/hooks/navbar_authenticated.html:3
 #: src/splent_io/splent_feature_auth/templates/hooks/public_nav.html:8
 msgid "Log out"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/hooks/footer_login.html:4
+msgid "Admin panel"
 msgstr ""
 

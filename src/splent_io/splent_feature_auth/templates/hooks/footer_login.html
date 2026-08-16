@@ -1,2 +1,8 @@
-{# A quiet way in, styled like every other footer link. #}
+{# A quiet way in (or back to the panel, and out), styled like every other
+   footer link. #}
+{% if current_user.is_authenticated %}
+{% if panel_url %}<li><a href="{{ panel_url }}">{{ _('Admin panel') }}</a></li>{% endif %}
+<li><a href="{{ url_for('auth.logout') }}">{{ _('Log out') }}</a></li>
+{% else %}
 <li><a href="{{ url_for('auth.login') }}">{{ _('Log in') }}</a></li>
+{% endif %}

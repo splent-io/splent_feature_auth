@@ -65,14 +65,24 @@ def footer_login_link():
 
     Off by default so no existing product's footer changes on upgrade; a
     product turns it on in the settings panel or with AUTH_FOOTER_LOGIN=true
-    (the panel value wins at request time). Nothing renders for a signed-in
-    reader, whose account control already sits in the nav end.
+    (the panel value wins at request time). A signed-in reader gets the way
+    back to the panel and the way out in the same place: on a site that
+    keeps the account out of the header, the footer is the only place that
+    control can live, and an editor browsing the public site must always be
+    able to find it.
     """
     if not get_config("auth").get("footer_login", False):
         return ""
-    if current_user.is_authenticated:
-        return ""
-    return render_template("hooks/footer_login.html")
+    return render_template("hooks/footer_login.html", panel_url=_panel_url())
+
+
+def _panel_url():
+    """The admin dashboard when the product has one, else nothing."""
+    from flask import current_app, url_for
+
+    if "admin.dashboard" in current_app.view_functions:
+        return url_for("admin.dashboard")
+    return ""
 
 
 register_template_hook("layout.footer", footer_login_link)
