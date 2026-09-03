@@ -1,5 +1,6 @@
 from splent_framework.blueprints.base_blueprint import create_blueprint
 from splent_framework.services.service_locator import register_service
+from flask_babel import lazy_gettext as _l
 from flask_login import LoginManager
 
 from splent_io.splent_feature_auth.services import AuthenticationService
@@ -44,6 +45,12 @@ def init_feature(app):
     login_manager = LoginManager()
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
+    # Lazy for the same reason as the form labels: this is set once, at
+    # startup, and flashed in whatever language the request that met the
+    # gate asked for. The category names a Bootstrap alert, since the
+    # default "message" styles as nothing in either shell.
+    login_manager.login_message = _l("Please log in to access this page.")
+    login_manager.login_message_category = "warning"
 
     @login_manager.user_loader
     def load_user(user_id):

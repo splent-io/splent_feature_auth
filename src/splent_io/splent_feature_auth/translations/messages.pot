@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-09-03 11:05+0000\n"
+"POT-Creation-Date: 2026-09-03 12:07+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,23 +17,31 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: src/splent_io/splent_feature_auth/forms.py:14
-#: src/splent_io/splent_feature_auth/forms.py:39
-#: src/splent_io/splent_feature_auth/forms.py:50
+#: src/splent_io/splent_feature_auth/__init__.py:52
+msgid "Please log in to access this page."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:42
+msgid "Enter a valid email address."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:52
+#: src/splent_io/splent_feature_auth/forms.py:81
+#: src/splent_io/splent_feature_auth/forms.py:95
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:35
 msgid "Email"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:15
-#: src/splent_io/splent_feature_auth/forms.py:41
+#: src/splent_io/splent_feature_auth/forms.py:53
+#: src/splent_io/splent_feature_auth/forms.py:83
 msgid "Password"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:16
+#: src/splent_io/splent_feature_auth/forms.py:54
 msgid "Remember me"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:17
+#: src/splent_io/splent_feature_auth/forms.py:59
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html:17
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html:23
 #: src/splent_io/splent_feature_auth/templates/hooks/anonymous_sidebar_items.html:7
@@ -43,72 +51,72 @@ msgstr ""
 msgid "Log in"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:28
+#: src/splent_io/splent_feature_auth/forms.py:70
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:47
 msgid "Administrator"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:29
+#: src/splent_io/splent_feature_auth/forms.py:71
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:48
 msgid "Staff"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:30
+#: src/splent_io/splent_feature_auth/forms.py:72
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:49
 msgid "User"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:42
-#: src/splent_io/splent_feature_auth/forms.py:55
+#: src/splent_io/splent_feature_auth/forms.py:86
+#: src/splent_io/splent_feature_auth/forms.py:100
 msgid "At least 8 characters."
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:44
-#: src/splent_io/splent_feature_auth/forms.py:51
+#: src/splent_io/splent_feature_auth/forms.py:89
+#: src/splent_io/splent_feature_auth/forms.py:96
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:36
 msgid "Role"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:45
-#: src/splent_io/splent_feature_auth/forms.py:52
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:52
+#: src/splent_io/splent_feature_auth/forms.py:90
+#: src/splent_io/splent_feature_auth/forms.py:97
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:54
 msgid "Active"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:46
+#: src/splent_io/splent_feature_auth/forms.py:91
 msgid "Create account"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:54
+#: src/splent_io/splent_feature_auth/forms.py:99
 msgid "New password"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:56
+#: src/splent_io/splent_feature_auth/forms.py:101
 msgid "Leave it blank to keep the current one."
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:58
+#: src/splent_io/splent_feature_auth/forms.py:103
 msgid "Save changes"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/routes.py:44
+#: src/splent_io/splent_feature_auth/routes.py:77
 msgid "Invalid credentials"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/routes.py:79
+#: src/splent_io/splent_feature_auth/routes.py:112
 msgid "You cannot deactivate your own account."
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/routes.py:81
+#: src/splent_io/splent_feature_auth/routes.py:114
 msgid "You cannot take the administrator role away from yourself."
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/routes.py:108
+#: src/splent_io/splent_feature_auth/routes.py:143
 #, python-format
 msgid "Account %(email)s created."
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/routes.py:136
+#: src/splent_io/splent_feature_auth/routes.py:173
 #, python-format
 msgid "Account %(email)s updated."
 msgstr ""
@@ -145,22 +153,22 @@ msgstr ""
 msgid "Users"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:41
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:42
 msgid ""
 "Administrators manage the whole panel, staff edit content, users only "
 "read what is published."
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:58
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:59
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:37
 msgid "Status"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:63
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:64
 msgid "An inactive account cannot log in and its open sessions end."
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:69
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:70
 msgid "Cancel"
 msgstr ""
 
@@ -176,19 +184,19 @@ msgstr ""
 msgid "you"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:53
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:55
 msgid "Inactive"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:57
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:59
 msgid "Edit"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:66
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:68
 msgid "There are no accounts yet."
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:67
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:69
 msgid "Create the first one."
 msgstr ""
 

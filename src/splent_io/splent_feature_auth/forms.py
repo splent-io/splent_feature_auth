@@ -1,9 +1,47 @@
+import re
+
 from flask_wtf import FlaskForm
-from wtforms import StringField, SubmitField, PasswordField, BooleanField, SelectField
-from wtforms.validators import DataRequired, Length, Optional
+from wtforms import (
+    BooleanField,
+    HiddenField,
+    PasswordField,
+    SelectField,
+    StringField,
+    SubmitField,
+)
+from wtforms.validators import DataRequired, Length, Optional, Regexp
 from flask_babel import lazy_gettext as _l
 
 from splent_io.splent_feature_auth.models import ROLES
+
+
+def _strip(value):
+    """Drop the spaces a copy-paste or an autocomplete leaves around a value.
+
+    An address typed with a trailing space used to fail the login outright,
+    and typed into the account form it created an account nobody could sign
+    in to, since login looks the address up exactly as stored.
+    """
+    return value.strip() if isinstance(value, str) else value
+
+
+# Plausible, not RFC 5322: something at something with a dot in it, and no
+# spaces anywhere. The address is only ever used to log in, so what matters
+# is that a typo does not create an account nobody can sign in to, and that
+# check needs no library.
+EMAIL_SHAPE = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
+
+
+def _email_field(label):
+    return StringField(
+        label,
+        filters=[_strip],
+        validators=[
+            DataRequired(),
+            Length(max=256),
+            Regexp(EMAIL_SHAPE, message=_l("Enter a valid email address.")),
+        ],
+    )
 
 
 class LoginForm(FlaskForm):
@@ -11,9 +49,13 @@ class LoginForm(FlaskForm):
     # request has said what language it wants, so gettext here would freeze
     # whatever locale happened to be active during startup into every label
     # the product ever renders.
-    email = StringField(_l("Email"), validators=[DataRequired()])
+    email = StringField(_l("Email"), filters=[_strip], validators=[DataRequired()])
     password = PasswordField(_l("Password"), validators=[DataRequired()])
     remember_me = BooleanField(_l("Remember me"))
+    # Where the reader was heading when a gate sent them here. Carried in
+    # the form rather than only in the query string so that a mistyped
+    # password does not lose it.
+    next = HiddenField()
     submit = SubmitField(_l("Log in"))
 
 
@@ -36,7 +78,7 @@ def _role_choices():
 
 
 class UserCreateForm(FlaskForm):
-    email = StringField(_l("Email"), validators=[DataRequired(), Length(max=256)])
+    email = _email_field(_l("Email"))
     password = PasswordField(
         _l("Password"),
         validators=[
@@ -50,7 +92,7 @@ class UserCreateForm(FlaskForm):
 
 
 class UserEditForm(FlaskForm):
-    email = StringField(_l("Email"), validators=[DataRequired(), Length(max=256)])
+    email = _email_field(_l("Email"))
     role = SelectField(_l("Role"), choices=_role_choices)
     active = BooleanField(_l("Active"))
     new_password = PasswordField(
@@ -59,3 +101,15 @@ class UserEditForm(FlaskForm):
         description=_l("Leave it blank to keep the current one."),
     )
     submit = SubmitField(_l("Save changes"))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # An account given a role outside ROLES from the terminal ("editor",
+        # say, for a gate a product added) must not be demoted by the first
+        # edit that touches something else: with the value missing from the
+        # choices the select fell back to its first entry, Administrator, and
+        # saving promoted the account. The stored value stays on offer, and
+        # selected, spelled as it is stored.
+        current = getattr(kwargs.get("obj"), "role", None)
+        if current and current not in ROLES:
+            self.role.choices = [*self.role.choices, (current, current)]

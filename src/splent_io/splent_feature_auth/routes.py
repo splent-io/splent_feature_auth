@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from flask import abort, current_app, flash, render_template, redirect, url_for, request
 from flask_babel import gettext as _
 from flask_login import current_user, logout_user
@@ -29,16 +31,47 @@ def landing_url():
         return "/"
 
 
+def safe_next_url(candidate) -> str | None:
+    """The ``next`` a login may honour, or None when it must not.
+
+    flask-login sends a reader who met a gate to /login?next=<the page>, and
+    the login used to drop it on the floor: a reader who followed a link to
+    a course landed on the home page and had to find the course again.
+
+    Only a path on this site qualifies. A full URL, a protocol-relative
+    "//elsewhere.example", the backslash spelling browsers read the same
+    way, or a scheme would make the login an open redirect, so those are
+    ignored rather than refused with an error, since the reader did not
+    write them.
+    """
+    if not isinstance(candidate, str):
+        return None
+    candidate = candidate.strip()
+    if not candidate.startswith("/") or candidate[1:2] in ("/", "\\"):
+        return None
+    if any(ord(char) < 32 for char in candidate):
+        return None
+    parts = urlsplit(candidate)
+    if parts.scheme or parts.netloc:
+        return None
+    return candidate
+
+
 @auth_bp.route("/login", methods=["GET", "POST"])
 @guest_required
 def login():
-    if current_user.is_authenticated:
-        return redirect(landing_url())
-
     form = LoginForm()
+    # The form carries it from then on, so a mistyped password, which posts
+    # back without the query string, does not lose where the reader was
+    # going.
+    form.next.data = safe_next_url(form.next.data) or safe_next_url(
+        request.args.get("next")
+    )
     if request.method == "POST" and form.validate_on_submit():
-        if authentication_service.login(form.email.data, form.password.data):
-            return redirect(landing_url())
+        if authentication_service.login(
+            form.email.data, form.password.data, remember=form.remember_me.data
+        ):
+            return redirect(form.next.data or landing_url())
 
         return render_template(
             "auth/login_form.html", form=form, error=_("Invalid credentials")

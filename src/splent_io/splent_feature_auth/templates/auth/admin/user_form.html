@@ -38,6 +38,7 @@
         <div class="col-md-6 mb-3">
             {{ form.role.label(class="form-label fw-semibold") }}
             {{ form.role(class="form-select") }}
+            {% for error in form.role.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
             <div class="form-text">{{ _('Administrators manage the whole panel, staff edit content, users only read what is published.') }}</div>
         </div>
         {% if user %}

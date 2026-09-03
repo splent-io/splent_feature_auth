@@ -182,3 +182,110 @@ def test_an_administrator_cannot_lock_themselves_out(admin_client, test_app):
 
 def test_unknown_account_is_a_404(admin_client):
     assert admin_client.get("/admin/users/99999/edit").status_code == 404
+
+
+# ── Roles the vocabulary does not know ───────────────────────────────────────
+#
+# "splent feature:auth set-role someone@example.com editor" is a legitimate
+# thing to do for a gate a product added. The panel used to list such an
+# account as a plain user and, worse, preselect Administrator on its edit
+# form, so saving anything else about it promoted it.
+
+
+def _role_block(html):
+    """The markup between the role select and its help text."""
+    return html.split('name="role"', 1)[1].split("form-text", 1)[0]
+
+
+def _email_block(html):
+    return html.split('name="email"', 1)[1].split("col-md-6", 1)[0]
+
+
+@pytest.fixture
+def editor_id(test_app):
+    with test_app.app_context():
+        editor = User(
+            email="editor@example.com",
+            password="editorpass",
+            role="editor",
+            active=True,
+        )
+        db.session.add(editor)
+        db.session.commit()
+        return editor.id
+
+
+def test_lists_an_unknown_role_as_stored(admin_client, editor_id):
+    response = admin_client.get("/admin/users")
+    assert b">editor<" in response.data
+
+
+def test_the_edit_form_keeps_an_unknown_role_selected(admin_client, editor_id):
+    response = admin_client.get(f"/admin/users/{editor_id}/edit")
+    role = _role_block(response.get_data(as_text=True))
+    assert '<option selected value="editor">editor</option>' in role
+    assert 'selected value="admin"' not in role
+
+
+def test_saving_something_else_keeps_an_unknown_role(admin_client, test_app, editor_id):
+    response = admin_client.post(
+        f"/admin/users/{editor_id}/edit",
+        data={"email": "editor@example.com", "role": "editor", "active": "y"},
+    )
+    assert response.status_code == 302
+    assert _user(test_app, "editor@example.com").role == "editor"
+
+
+def test_a_role_outside_the_choices_is_refused_under_the_field(admin_client, test_app):
+    with test_app.app_context():
+        other = User(
+            email="other@example.com", password="otherpass", role="user", active=True
+        )
+        db.session.add(other)
+        db.session.commit()
+        other_id = other.id
+    response = admin_client.post(
+        f"/admin/users/{other_id}/edit",
+        data={"email": "other@example.com", "role": "hacker", "active": "y"},
+    )
+    assert response.status_code == 200
+    assert "text-danger" in _role_block(response.get_data(as_text=True))
+    assert _user(test_app, "other@example.com").role == "user"
+
+
+# ── The address, as typed ────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "not-an-email",
+        "someone@",
+        "@example.com",
+        "someone@localhost",
+        "some one@example.com",
+    ],
+)
+def test_refuses_an_implausible_email(admin_client, test_app, address):
+    response = admin_client.post(
+        "/admin/users/new",
+        data={"email": address, "password": "whatever1", "role": "user", "active": "y"},
+    )
+    assert response.status_code == 200
+    assert "text-danger" in _email_block(response.get_data(as_text=True))
+    with test_app.app_context():
+        assert User.query.count() == 1
+
+
+def test_strips_the_spaces_around_the_email(admin_client, test_app):
+    response = admin_client.post(
+        "/admin/users/new",
+        data={
+            "email": "  spaced@example.com  ",
+            "password": "whatever1",
+            "role": "user",
+            "active": "y",
+        },
+    )
+    assert response.status_code == 302
+    assert _user(test_app, "spaced@example.com") is not None

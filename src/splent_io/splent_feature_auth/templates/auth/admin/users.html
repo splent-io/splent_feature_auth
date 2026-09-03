@@ -46,7 +46,9 @@
                 <td>
                     {% if user.role == 'admin' %}<span class="badge bg-primary">{{ _('Administrator') }}</span>
                     {% elif user.role == 'staff' %}<span class="badge bg-info text-dark">{{ _('Staff') }}</span>
-                    {% else %}<span class="badge bg-light text-dark border">{{ _('User') }}</span>{% endif %}
+                    {% elif user.role == 'user' %}<span class="badge bg-light text-dark border">{{ _('User') }}</span>
+                    {# A role the vocabulary does not know, given from the terminal for a gate a product added. Spelled as stored, so it is not mistaken for a plain user. #}
+                    {% else %}<span class="badge bg-secondary">{{ user.role }}</span>{% endif %}
                 </td>
                 <td>
                     {% if user.active %}<span class="text-success">{{ _('Active') }}</span>

@@ -1,6 +1,6 @@
 from functools import wraps
 
-from flask import abort
+from flask import abort, redirect
 from flask_login import current_user, login_required  # noqa: F401
 from splent_framework.decorators.decorators import (  # noqa: F401
     pass_or_abort,
@@ -9,12 +9,25 @@ from splent_framework.decorators.decorators import (  # noqa: F401
 
 
 def guest_required(f):
-    """Require that the user is NOT authenticated (e.g., login/signup pages)."""
+    """Require that the user is NOT authenticated (e.g., login/signup pages).
 
-    def condition(**kwargs):
-        return not current_user.is_authenticated
+    A signed-in reader who reaches one of these is sent to the landing page,
+    not shown a 404. Someone opening a bookmarked /login, or pressing Back
+    right after signing in, has done nothing wrong and the site has a
+    perfectly good page for them; a "not found" on a URL that plainly exists
+    reads as the site being broken.
+    """
 
-    return pass_or_abort(condition)(f)
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        if current_user.is_authenticated:
+            # Imported here because routes imports this module.
+            from splent_io.splent_feature_auth.routes import landing_url
+
+            return redirect(landing_url())
+        return f(*args, **kwargs)
+
+    return wrapper
 
 
 def active_required(f):
