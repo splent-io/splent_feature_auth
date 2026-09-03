@@ -1,11 +1,12 @@
-from flask import current_app, render_template, redirect, url_for, request
+from flask import abort, current_app, flash, render_template, redirect, url_for, request
 from flask_babel import gettext as _
 from flask_login import current_user, logout_user
 from werkzeug.routing import BuildError
 
 from splent_io.splent_feature_auth import auth_bp
-from splent_io.splent_feature_auth.decorators import guest_required
-from splent_io.splent_feature_auth.forms import LoginForm
+from splent_io.splent_feature_auth.decorators import guest_required, role_required
+from splent_io.splent_feature_auth.forms import LoginForm, UserCreateForm, UserEditForm
+from splent_io.splent_feature_auth.models import User
 from splent_io.splent_feature_auth.services import AuthenticationService
 
 
@@ -50,3 +51,94 @@ def login():
 def logout():
     logout_user()
     return redirect(landing_url())
+
+
+# ── Accounts, from the panel ─────────────────────────────────────────────────
+#
+# The admin feature's generic CRUD keeps its hands off the role column on
+# purpose, so an administrator who created a colleague's account there got a
+# plain user who then met a 403 at the panel door. Accounts are this feature's
+# own model, and this is where they are managed: with the role in plain sight,
+# a switch to deactivate, and a way to set a new password.
+
+ACCOUNT_ROLES = ("admin",)
+
+
+def _panel_url() -> str:
+    """The admin dashboard when the product has one, for the breadcrumb."""
+    if "admin.dashboard" in current_app.view_functions:
+        return url_for("admin.dashboard")
+    return ""
+
+
+def _refuse_self_lockout(user: User, form: UserEditForm) -> str | None:
+    """Why the change would lock the current administrator out, if it would."""
+    if user.id != current_user.id:
+        return None
+    if not form.active.data:
+        return _("You cannot deactivate your own account.")
+    if form.role.data != "admin":
+        return _("You cannot take the administrator role away from yourself.")
+    return None
+
+
+@auth_bp.route("/admin/users", methods=["GET"])
+@role_required(*ACCOUNT_ROLES)
+def admin_users():
+    return render_template(
+        "auth/admin/users.html",
+        users=authentication_service.list_accounts(),
+        panel_url=_panel_url(),
+    )
+
+
+@auth_bp.route("/admin/users/new", methods=["GET", "POST"])
+@role_required(*ACCOUNT_ROLES)
+def admin_users_new():
+    form = UserCreateForm()
+    if form.validate_on_submit():
+        try:
+            user = authentication_service.create_account(
+                email=form.email.data,
+                password=form.password.data,
+                role=form.role.data,
+                active=form.active.data,
+            )
+        except ValueError as exc:
+            flash(_(str(exc)), "danger")
+        else:
+            flash(_("Account %(email)s created.", email=user.email), "success")
+            return redirect(url_for("auth.admin_users"))
+    return render_template(
+        "auth/admin/user_form.html", form=form, user=None, panel_url=_panel_url()
+    )
+
+
+@auth_bp.route("/admin/users/<int:user_id>/edit", methods=["GET", "POST"])
+@role_required(*ACCOUNT_ROLES)
+def admin_users_edit(user_id):
+    user = User.query.get(user_id)
+    if user is None:
+        abort(404)
+    form = UserEditForm(obj=user)
+    if form.validate_on_submit():
+        refusal = _refuse_self_lockout(user, form)
+        if refusal:
+            flash(refusal, "danger")
+        else:
+            try:
+                authentication_service.update_account(
+                    user,
+                    email=form.email.data,
+                    role=form.role.data,
+                    active=form.active.data,
+                    password=form.new_password.data or None,
+                )
+            except ValueError as exc:
+                flash(_(str(exc)), "danger")
+            else:
+                flash(_("Account %(email)s updated.", email=user.email), "success")
+                return redirect(url_for("auth.admin_users"))
+    return render_template(
+        "auth/admin/user_form.html", form=form, user=user, panel_url=_panel_url()
+    )

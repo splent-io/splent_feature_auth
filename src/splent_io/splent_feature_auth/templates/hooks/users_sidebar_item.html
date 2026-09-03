@@ -1,0 +1,6 @@
+<li class="sidebar-item {{ 'active' if request.endpoint and request.endpoint.startswith('auth.admin_users') else '' }}">
+    <a class="sidebar-link" href="{{ url_for('auth.admin_users') }}">
+        <i class="align-middle" data-feather="users"></i> <span
+            class="align-middle">{{ _('Users') }}</span>
+    </a>
+</li>

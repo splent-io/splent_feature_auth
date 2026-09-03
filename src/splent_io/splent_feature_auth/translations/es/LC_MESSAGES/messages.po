@@ -79,3 +79,87 @@ msgstr "Panel de administración"
 #~ msgid "Get started"
 #~ msgstr "Empezar"
 
+
+msgid "Administrator"
+msgstr "Administrador"
+
+msgid "Staff"
+msgstr "Personal docente"
+
+msgid "User"
+msgstr "Usuario"
+
+msgid "At least 8 characters."
+msgstr "Al menos 8 caracteres."
+
+msgid "Role"
+msgstr "Rol"
+
+msgid "Active"
+msgstr "Activa"
+
+msgid "Create account"
+msgstr "Crear cuenta"
+
+msgid "New password"
+msgstr "Nueva contraseña"
+
+msgid "Leave it blank to keep the current one."
+msgstr "Déjala en blanco para conservar la actual."
+
+msgid "Save changes"
+msgstr "Guardar cambios"
+
+msgid "You cannot deactivate your own account."
+msgstr "No puedes desactivar tu propia cuenta."
+
+msgid "You cannot take the administrator role away from yourself."
+msgstr "No puedes quitarte a ti mismo el rol de administrador."
+
+msgid "Account %(email)s created."
+msgstr "Cuenta %(email)s creada."
+
+msgid "Account %(email)s updated."
+msgstr "Cuenta %(email)s actualizada."
+
+msgid "Edit account"
+msgstr "Editar cuenta"
+
+msgid "New account"
+msgstr "Nueva cuenta"
+
+msgid "Admin"
+msgstr "Administración"
+
+msgid "Users"
+msgstr "Usuarios"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "An inactive account cannot log in and its open sessions end."
+msgstr "Una cuenta inactiva no puede iniciar sesión y sus sesiones abiertas terminan."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Created"
+msgstr "Creada"
+
+msgid "Actions"
+msgstr "Acciones"
+
+msgid "you"
+msgstr "tú"
+
+msgid "Inactive"
+msgstr "Inactiva"
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "There are no accounts yet."
+msgstr "Todavía no hay cuentas."
+
+msgid "Create the first one."
+msgstr "Crea la primera."

@@ -15,7 +15,7 @@
   \*************************************************************************************/
 () {
 
-eval("{console.log(\"Hi, I am a script loaded from auth feature\");\n\n\n//# sourceURL=webpack://innosoft_app/../splent_feature_auth/src/splent_io/splent_feature_auth/assets/js/scripts.js?\n}");
+eval("{console.log(\"Hi, I am a script loaded from auth feature\");\n\n\n//# sourceURL=webpack://egc_wiki/../splent_feature_auth/src/splent_io/splent_feature_auth/assets/js/scripts.js?\n}");
 
 /***/ }
 

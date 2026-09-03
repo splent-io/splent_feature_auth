@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-08-16 16:30+0000\n"
+"POT-Creation-Date: 2026-09-03 11:05+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,19 +17,23 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: src/splent_io/splent_feature_auth/forms.py:12
+#: src/splent_io/splent_feature_auth/forms.py:14
+#: src/splent_io/splent_feature_auth/forms.py:39
+#: src/splent_io/splent_feature_auth/forms.py:50
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:35
 msgid "Email"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:13
+#: src/splent_io/splent_feature_auth/forms.py:15
+#: src/splent_io/splent_feature_auth/forms.py:41
 msgid "Password"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:14
+#: src/splent_io/splent_feature_auth/forms.py:16
 msgid "Remember me"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/forms.py:15
+#: src/splent_io/splent_feature_auth/forms.py:17
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html:17
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html:23
 #: src/splent_io/splent_feature_auth/templates/hooks/anonymous_sidebar_items.html:7
@@ -39,8 +43,74 @@ msgstr ""
 msgid "Log in"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/routes.py:43
+#: src/splent_io/splent_feature_auth/forms.py:28
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:47
+msgid "Administrator"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:29
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:48
+msgid "Staff"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:30
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:49
+msgid "User"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:42
+#: src/splent_io/splent_feature_auth/forms.py:55
+msgid "At least 8 characters."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:44
+#: src/splent_io/splent_feature_auth/forms.py:51
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:36
+msgid "Role"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:45
+#: src/splent_io/splent_feature_auth/forms.py:52
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:52
+msgid "Active"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:46
+msgid "Create account"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:54
+msgid "New password"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:56
+msgid "Leave it blank to keep the current one."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:58
+msgid "Save changes"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/routes.py:44
 msgid "Invalid credentials"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/routes.py:79
+msgid "You cannot deactivate your own account."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/routes.py:81
+msgid "You cannot take the administrator role away from yourself."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/routes.py:108
+#, python-format
+msgid "Account %(email)s created."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/routes.py:136
+#, python-format
+msgid "Account %(email)s updated."
 msgstr ""
 
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html:36
@@ -49,6 +119,77 @@ msgstr ""
 
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html:44
 msgid "Your password"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:3
+msgid "Edit account"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:18
+msgid "New account"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:5
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:10
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:8
+msgid "Admin"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:11
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:9
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:17
+#: src/splent_io/splent_feature_auth/templates/hooks/users_sidebar_item.html:4
+msgid "Users"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:41
+msgid ""
+"Administrators manage the whole panel, staff edit content, users only "
+"read what is published."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:58
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:37
+msgid "Status"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:63
+msgid "An inactive account cannot log in and its open sessions end."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:69
+msgid "Cancel"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:38
+msgid "Created"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:39
+msgid "Actions"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:45
+msgid "you"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:53
+msgid "Inactive"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:57
+msgid "Edit"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:66
+msgid "There are no accounts yet."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:67
+msgid "Create the first one."
 msgstr ""
 
 #: src/splent_io/splent_feature_auth/templates/hooks/anonymous_sidebar_items.html:2

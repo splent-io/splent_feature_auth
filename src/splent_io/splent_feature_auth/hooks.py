@@ -15,7 +15,20 @@ def logout_item():
     return render_template("hooks/authenticated_sidebar_items.html")
 
 
+def users_item():
+    """The accounts screen, for administrators.
+
+    Rendered by this feature rather than by admin because accounts are this
+    feature's model, and a product without the admin panel still needs a way
+    to manage who can log in.
+    """
+    if getattr(current_user, "role", None) != "admin":
+        return ""
+    return render_template("hooks/users_sidebar_item.html")
+
+
 register_template_hook("layout.anonymous_sidebar", login_signup_items)
+register_template_hook("layout.authenticated_sidebar", users_item)
 register_template_hook("layout.authenticated_sidebar", logout_item)
 
 

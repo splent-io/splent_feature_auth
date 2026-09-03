@@ -54,6 +54,57 @@ class AuthenticationService(BaseService):
             self.repository.session.rollback()
             raise exc
 
+    # ── Accounts managed by an administrator ─────────────────────────────
+    #
+    # Unlike create_user() above, which serves public signup and therefore
+    # mints inactive plain users, these are what an administrator does from
+    # the panel: the account is usable at once and carries the role chosen.
+
+    def create_account(
+        self, *, email: str, password: str, role: str, active: bool = True
+    ) -> User:
+        email = (email or "").strip()
+        if not email:
+            raise ValueError("Email is required.")
+        if not password:
+            raise ValueError("Password is required.")
+        if not self.is_email_available(email):
+            raise ValueError("That email already has an account.")
+        try:
+            return self.create(email=email, password=password, role=role, active=active)
+        except Exception:
+            self.repository.session.rollback()
+            raise
+
+    def update_account(
+        self,
+        user: User,
+        *,
+        email: str,
+        role: str,
+        active: bool,
+        password: str | None = None,
+    ) -> User:
+        email = (email or "").strip()
+        if not email:
+            raise ValueError("Email is required.")
+        if email != user.email and not self.is_email_available(email):
+            raise ValueError("That email already has an account.")
+        try:
+            user.email = email
+            user.role = role
+            user.active = active
+            if password:
+                user.set_password(password)
+            self.repository.session.commit()
+            return user
+        except Exception:
+            self.repository.session.rollback()
+            raise
+
+    def list_accounts(self) -> list[User]:
+        return self.repository.model.query.order_by(self.repository.model.id).all()
+
     def get_authenticated_user(self) -> User | None:
         if current_user.is_authenticated:
             return current_user

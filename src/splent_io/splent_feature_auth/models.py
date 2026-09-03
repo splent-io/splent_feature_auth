@@ -6,6 +6,12 @@ from splent_framework.db import db
 from werkzeug.security import generate_password_hash, check_password_hash
 
 
+# The shared authorization vocabulary, in order of privilege. role_required()
+# gates compare against these names, so a product adds a role by using it in
+# a gate and here, never in a migration.
+ROLES = ("admin", "staff", "user")
+
+
 class User(db.Model, UserMixin):
     id = db.Column(db.Integer, primary_key=True)
 
@@ -37,7 +43,15 @@ class User(db.Model, UserMixin):
         self.password = generate_password_hash(password)
 
     def check_password(self, password):
-        return check_password_hash(self.password, password)
+        # A row written past this model (an INSERT by hand, an import, an
+        # old panel that stored the clear text) holds something that is not
+        # a hash. werkzeug raises on that, which turned the login page into a
+        # 500 for exactly the accounts an admin had just created. A password
+        # that cannot be checked is simply wrong.
+        try:
+            return check_password_hash(self.password or "", password)
+        except (ValueError, TypeError):
+            return False
 
     def temp_folder(self) -> str:
         import os
