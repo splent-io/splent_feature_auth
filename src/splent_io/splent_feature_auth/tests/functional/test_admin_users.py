@@ -289,3 +289,56 @@ def test_strips_the_spaces_around_the_email(admin_client, test_app):
     )
     assert response.status_code == 302
     assert _user(test_app, "spaced@example.com") is not None
+
+
+# ── Removing an account ──────────────────────────────────────────────────────
+#
+# Deactivating is the usual answer and keeps the trail of who wrote what, so
+# the list offers that first. Deleting is for the account created by mistake,
+# and it must refuse the one thing an administrator cannot undo from here.
+
+
+def test_deletes_an_account(admin_client, test_app):
+    with test_app.app_context():
+        other = User(email="gone@example.com", password="whatever12", role="user")
+        db.session.add(other)
+        db.session.commit()
+        other_id = other.id
+    response = admin_client.post(
+        f"/admin/users/{other_id}/delete", follow_redirects=False
+    )
+    assert response.status_code == 302
+    assert _user(test_app, "gone@example.com") is None
+
+
+def test_an_administrator_cannot_delete_themselves(admin_client, test_app):
+    me = _user(test_app, "admin@example.com")
+    admin_client.post(f"/admin/users/{me.id}/delete")
+    assert _user(test_app, "admin@example.com") is not None
+
+
+def test_deleting_an_unknown_account_is_a_404(admin_client):
+    assert admin_client.post("/admin/users/99999/delete").status_code == 404
+
+
+def test_a_plain_account_cannot_delete_anyone(plain_client, test_app):
+    with test_app.app_context():
+        other = User(email="safe@example.com", password="whatever12", role="user")
+        db.session.add(other)
+        db.session.commit()
+        other_id = other.id
+    assert plain_client.post(f"/admin/users/{other_id}/delete").status_code == 403
+    assert _user(test_app, "safe@example.com") is not None
+
+
+def test_the_list_offers_delete_for_others_but_not_for_you(admin_client, test_app):
+    with test_app.app_context():
+        db.session.add(
+            User(email="other2@example.com", password="whatever12", role="user")
+        )
+        db.session.commit()
+        other_id = _user(test_app, "other2@example.com").id
+        me_id = _user(test_app, "admin@example.com").id
+    html = admin_client.get("/admin/users").get_data(as_text=True)
+    assert f"/admin/users/{other_id}/delete" in html
+    assert f"/admin/users/{me_id}/delete" not in html

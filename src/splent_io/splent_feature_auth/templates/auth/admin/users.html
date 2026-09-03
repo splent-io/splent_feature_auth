@@ -57,6 +57,16 @@
                 <td class="text-muted small">{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '' }}</td>
                 <td class="text-end text-nowrap">
                     <a href="{{ url_for('auth.admin_users_edit', user_id=user.id) }}" class="btn btn-sm btn-outline-primary">{{ _('Edit') }}</a>
+                    {% if user.id != current_user.id %}
+                    {# Deactivating is the usual answer and lives on the edit
+                       screen; this is for the account created by mistake. #}
+                    <form method="POST" class="d-inline"
+                          action="{{ url_for('auth.admin_users_delete', user_id=user.id) }}"
+                          onsubmit="return confirm('{{ _('Delete %(email)s for good?', email=user.email) }}')">
+                        {{ confirm_form.hidden_tag() }}
+                        <button class="btn btn-sm btn-outline-danger" type="submit">{{ _('Delete') }}</button>
+                    </form>
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}

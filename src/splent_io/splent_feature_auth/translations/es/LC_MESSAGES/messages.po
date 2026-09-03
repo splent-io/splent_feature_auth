@@ -263,3 +263,15 @@ msgstr "La dirección con la que inicias sesión."
 
 msgid "Change your password"
 msgstr "Cambiar tu contraseña"
+
+msgid "You cannot delete your own account."
+msgstr "No puedes borrar tu propia cuenta."
+
+msgid "Account %(email)s was deleted."
+msgstr "La cuenta %(email)s se ha borrado."
+
+msgid "Delete %(email)s for good?"
+msgstr "¿Borrar %(email)s definitivamente?"
+
+msgid "Delete"
+msgstr "Borrar"

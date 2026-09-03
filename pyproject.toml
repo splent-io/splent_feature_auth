@@ -33,7 +33,7 @@ description = "Authentication with registration, login, logout and session manag
 archetype = "full"
 
 [tool.splent.contract.provides]
-routes     = ["/account", "/admin/users", "/admin/users/<int:user_id>/edit", "/admin/users/new", "/login", "/logout"]
+routes     = ["/account", "/admin/users", "/admin/users/<int:user_id>/delete", "/admin/users/<int:user_id>/edit", "/admin/users/new", "/login", "/logout"]
 blueprints = []
 models     = ["User"]
 commands   = ["create-user", "list-users", "set-password", "set-role"]

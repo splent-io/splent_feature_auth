@@ -134,6 +134,20 @@ class AuthenticationService(BaseService):
             self.repository.session.rollback()
             raise
 
+    def delete_account(self, user: User) -> None:
+        """Remove an account for good.
+
+        Deactivating is what most cases want, since it shuts the door and
+        keeps the trail of who wrote what. This is for the account that
+        should never have existed.
+        """
+        try:
+            self.repository.session.delete(user)
+            self.repository.session.commit()
+        except Exception:
+            self.repository.session.rollback()
+            raise
+
     def list_accounts(self) -> list[User]:
         return self.repository.model.query.order_by(self.repository.model.id).all()
 

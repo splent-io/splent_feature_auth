@@ -12,6 +12,7 @@ from splent_io.splent_feature_auth.decorators import (
     role_required,
 )
 from splent_io.splent_feature_auth.forms import (
+    ConfirmForm,
     LoginForm,
     MyAccountForm,
     UserCreateForm,
@@ -131,6 +132,7 @@ def admin_users():
         "auth/admin/users.html",
         users=authentication_service.list_accounts(),
         panel_url=_panel_url(),
+        confirm_form=ConfirmForm(),
     )
 
 
@@ -184,6 +186,28 @@ def admin_users_edit(user_id):
     return render_template(
         "auth/admin/user_form.html", form=form, user=user, panel_url=_panel_url()
     )
+
+
+@auth_bp.route("/admin/users/<int:user_id>/delete", methods=["POST"])
+@role_required(*ACCOUNT_ROLES)
+def admin_users_delete(user_id):
+    """Remove an account, which is rarely what an administrator wants.
+
+    Deactivating shuts the door and keeps the account's history readable, so
+    that is what the list offers first. This is here for the account created
+    by mistake, and it refuses the one case that cannot be undone from the
+    panel: deleting yourself.
+    """
+    user = User.query.get(user_id)
+    if user is None:
+        abort(404)
+    if user.id == current_user.id:
+        flash(_("You cannot delete your own account."), "danger")
+        return redirect(url_for("auth.admin_users"))
+    email = user.email
+    authentication_service.delete_account(user)
+    flash(_("Account %(email)s was deleted.", email=email), "success")
+    return redirect(url_for("auth.admin_users"))
 
 
 # ── Your own account ─────────────────────────────────────────────────────────
