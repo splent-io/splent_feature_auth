@@ -102,6 +102,38 @@ class AuthenticationService(BaseService):
             self.repository.session.rollback()
             raise
 
+    def change_own_account(
+        self,
+        user: User,
+        *,
+        email: str,
+        current_password: str | None = None,
+        new_password: str | None = None,
+    ) -> User:
+        """What a person may change about their own account.
+
+        Never the role and never the active flag: an account cannot promote
+        itself. A new password costs the current one, so a session left open
+        on a shared machine cannot be turned into a permanent one.
+        """
+        email = (email or "").strip()
+        if not email:
+            raise ValueError("Email is required.")
+        if email != user.email and not self.is_email_available(email):
+            raise ValueError("That email already has an account.")
+        if new_password:
+            if not user.check_password(current_password or ""):
+                raise ValueError("The current password is not right.")
+        try:
+            user.email = email
+            if new_password:
+                user.set_password(new_password)
+            self.repository.session.commit()
+            return user
+        except Exception:
+            self.repository.session.rollback()
+            raise
+
     def list_accounts(self) -> list[User]:
         return self.repository.model.query.order_by(self.repository.model.id).all()
 

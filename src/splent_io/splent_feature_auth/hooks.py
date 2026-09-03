@@ -1,7 +1,9 @@
 from splent_framework.hooks.template_hooks import register_template_hook
 from splent_framework.settings.settings_schema import get_config
 from flask import render_template, url_for
+from flask_babel import gettext as _
 from flask_login import current_user
+from markupsafe import escape
 
 
 # ── Sidebar hooks ─────────────────────────────────────────────────────────────
@@ -27,8 +29,32 @@ def users_item():
     return render_template("hooks/users_sidebar_item.html")
 
 
+def my_account_item():
+    """Your own account, for anyone signed in.
+
+    The accounts screen is for administrators, so without this a reader or an
+    editor had no way to change their own password at all.
+    """
+    return render_template("hooks/my_account_sidebar_item.html")
+
+
 register_template_hook("layout.anonymous_sidebar", login_signup_items)
+
+
+def admin_bar_account():
+    """Your own account, from the bar that follows you around the public site.
+
+    An editor reading the site should not have to find the back office to
+    change their own password.
+    """
+    if not (current_user and getattr(current_user, "is_authenticated", False)):
+        return ""
+    return f'<a href="{url_for("auth.my_account")}">{escape(_("My account"))}</a>'
+
+
+register_template_hook("admin.bar.context", admin_bar_account)
 register_template_hook("layout.authenticated_sidebar", users_item)
+register_template_hook("layout.authenticated_sidebar", my_account_item)
 register_template_hook("layout.authenticated_sidebar", logout_item)
 
 

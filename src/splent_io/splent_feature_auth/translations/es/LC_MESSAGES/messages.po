@@ -230,3 +230,36 @@ msgstr "Panel de administración"
 #~ msgid "Get started"
 #~ msgstr "Empezar"
 
+
+msgid "Current password"
+msgstr "Contraseña actual"
+
+msgid "Only needed to set a new password."
+msgstr "Solo hace falta para poner una nueva."
+
+msgid "Leave it blank to keep the one you have."
+msgstr "Déjala en blanco para conservar la que tienes."
+
+msgid "Repeat the new password"
+msgstr "Repite la nueva contraseña"
+
+msgid "Type your current password to change it."
+msgstr "Escribe tu contraseña actual para cambiarla."
+
+msgid "The two passwords are not the same."
+msgstr "Las dos contraseñas no coinciden."
+
+msgid "My account"
+msgstr "Mi cuenta"
+
+msgid "Your password was changed."
+msgstr "Tu contraseña ha cambiado."
+
+msgid "Your account was updated."
+msgstr "Tu cuenta se ha actualizado."
+
+msgid "The address you sign in with."
+msgstr "La dirección con la que inicias sesión."
+
+msgid "Change your password"
+msgstr "Cambiar tu contraseña"

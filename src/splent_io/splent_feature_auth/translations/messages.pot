@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-09-03 12:07+0000\n"
+"POT-Creation-Date: 2026-09-03 16:32+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -28,6 +28,7 @@ msgstr ""
 #: src/splent_io/splent_feature_auth/forms.py:52
 #: src/splent_io/splent_feature_auth/forms.py:81
 #: src/splent_io/splent_feature_auth/forms.py:95
+#: src/splent_io/splent_feature_auth/forms.py:127
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:35
 msgid "Email"
 msgstr ""
@@ -68,6 +69,7 @@ msgstr ""
 
 #: src/splent_io/splent_feature_auth/forms.py:86
 #: src/splent_io/splent_feature_auth/forms.py:100
+#: src/splent_io/splent_feature_auth/forms.py:137
 msgid "At least 8 characters."
 msgstr ""
 
@@ -88,6 +90,7 @@ msgid "Create account"
 msgstr ""
 
 #: src/splent_io/splent_feature_auth/forms.py:99
+#: src/splent_io/splent_feature_auth/forms.py:134
 msgid "New password"
 msgstr ""
 
@@ -96,29 +99,70 @@ msgid "Leave it blank to keep the current one."
 msgstr ""
 
 #: src/splent_io/splent_feature_auth/forms.py:103
+#: src/splent_io/splent_feature_auth/forms.py:144
 msgid "Save changes"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/routes.py:77
+#: src/splent_io/splent_feature_auth/forms.py:129
+msgid "Current password"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:131
+msgid "Only needed to set a new password."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:139
+msgid "Leave it blank to keep the one you have."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:142
+msgid "Repeat the new password"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:154
+msgid "Type your current password to change it."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:159
+msgid "The two passwords are not the same."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/hooks.py:52
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:9
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:16
+#: src/splent_io/splent_feature_auth/templates/hooks/my_account_sidebar_item.html:4
+msgid "My account"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/routes.py:86
 msgid "Invalid credentials"
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/routes.py:112
+#: src/splent_io/splent_feature_auth/routes.py:121
 msgid "You cannot deactivate your own account."
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/routes.py:114
+#: src/splent_io/splent_feature_auth/routes.py:123
 msgid "You cannot take the administrator role away from yourself."
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/routes.py:143
+#: src/splent_io/splent_feature_auth/routes.py:152
 #, python-format
 msgid "Account %(email)s created."
 msgstr ""
 
-#: src/splent_io/splent_feature_auth/routes.py:173
+#: src/splent_io/splent_feature_auth/routes.py:182
 #, python-format
 msgid "Account %(email)s updated."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/routes.py:213
+msgid "Your password was changed."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/routes.py:215
+msgid "Your account was updated."
 msgstr ""
 
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html:36
@@ -129,6 +173,22 @@ msgstr ""
 msgid "Your password"
 msgstr ""
 
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:5
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:10
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:8
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:8
+msgid "Admin"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:35
+msgid "The address you sign in with."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:39
+msgid "Change your password"
+msgstr ""
+
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:3
 msgid "Edit account"
 msgstr ""
@@ -136,13 +196,6 @@ msgstr ""
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:3
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:18
 msgid "New account"
-msgstr ""
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:5
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:10
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:3
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:8
-msgid "Admin"
 msgstr ""
 
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:11

@@ -113,3 +113,50 @@ class UserEditForm(FlaskForm):
         current = getattr(kwargs.get("obj"), "role", None)
         if current and current not in ROLES:
             self.role.choices = [*self.role.choices, (current, current)]
+
+
+class MyAccountForm(FlaskForm):
+    """What a signed-in person may change about themselves.
+
+    Not the role and not the active flag: those are somebody else's decision
+    about you, which is exactly why the accounts screen is for administrators.
+    Changing a password asks for the current one, so a screen left open on a
+    shared machine cannot be used to take the account over.
+    """
+
+    email = _email_field(_l("Email"))
+    current_password = PasswordField(
+        _l("Current password"),
+        validators=[Optional()],
+        description=_l("Only needed to set a new password."),
+    )
+    new_password = PasswordField(
+        _l("New password"),
+        validators=[
+            Optional(),
+            Length(min=8, message=_l("At least 8 characters.")),
+        ],
+        description=_l("Leave it blank to keep the one you have."),
+    )
+    confirm_password = PasswordField(
+        _l("Repeat the new password"), validators=[Optional()]
+    )
+    submit = SubmitField(_l("Save changes"))
+
+    def validate(self, extra_validators=None):
+        if not super().validate(extra_validators):
+            return False
+        if not self.new_password.data:
+            return True
+        ok = True
+        if not self.current_password.data:
+            self.current_password.errors.append(
+                _l("Type your current password to change it.")
+            )
+            ok = False
+        if self.confirm_password.data != self.new_password.data:
+            self.confirm_password.errors.append(
+                _l("The two passwords are not the same.")
+            )
+            ok = False
+        return ok

@@ -6,8 +6,17 @@ from flask_login import current_user, logout_user
 from werkzeug.routing import BuildError
 
 from splent_io.splent_feature_auth import auth_bp
-from splent_io.splent_feature_auth.decorators import guest_required, role_required
-from splent_io.splent_feature_auth.forms import LoginForm, UserCreateForm, UserEditForm
+from splent_io.splent_feature_auth.decorators import (
+    guest_required,
+    login_required,
+    role_required,
+)
+from splent_io.splent_feature_auth.forms import (
+    LoginForm,
+    MyAccountForm,
+    UserCreateForm,
+    UserEditForm,
+)
 from splent_io.splent_feature_auth.models import User
 from splent_io.splent_feature_auth.services import AuthenticationService
 
@@ -174,4 +183,39 @@ def admin_users_edit(user_id):
                 return redirect(url_for("auth.admin_users"))
     return render_template(
         "auth/admin/user_form.html", form=form, user=user, panel_url=_panel_url()
+    )
+
+
+# ── Your own account ─────────────────────────────────────────────────────────
+#
+# The accounts screen above is for administrators, so until this existed the
+# only way for anyone else to change their password was to ask an
+# administrator to do it for them. Every signed-in person can reach this one.
+
+
+@auth_bp.route("/account", methods=["GET", "POST"])
+@login_required
+def my_account():
+    user = current_user._get_current_object()
+    form = MyAccountForm(obj=user) if request.method == "GET" else MyAccountForm()
+    if form.validate_on_submit():
+        try:
+            authentication_service.change_own_account(
+                user,
+                email=form.email.data,
+                current_password=form.current_password.data or None,
+                new_password=form.new_password.data or None,
+            )
+        except ValueError as exc:
+            flash(_(str(exc)), "danger")
+        else:
+            flash(
+                _("Your password was changed.")
+                if form.new_password.data
+                else _("Your account was updated."),
+                "success",
+            )
+            return redirect(url_for("auth.my_account"))
+    return render_template(
+        "auth/my_account.html", form=form, user=user, panel_url=_panel_url()
     )
