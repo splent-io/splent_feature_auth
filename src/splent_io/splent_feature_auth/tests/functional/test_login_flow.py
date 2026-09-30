@@ -190,7 +190,13 @@ def test_spaces_around_the_email_are_forgiven(test_client, auth_test_user):
         ("es", "Inicia sesión para acceder a esta página."),
     ],
 )
-def test_the_gate_message_speaks_the_readers_language(test_client, locale, expected):
+def test_the_gate_message_speaks_the_readers_language(
+    test_client, test_app, monkeypatch, locale, expected
+):
+    # The product decides which languages it offers, and the one this suite
+    # runs in may offer English alone. Offering both here is what lets the
+    # reader's choice matter at all.
+    monkeypatch.setitem(test_app.config, "BABEL_SUPPORTED_LOCALES", ["en", "es"])
     with test_client.session_transaction() as session:
         session["locale"] = locale
     response = test_client.get("/admin/users", follow_redirects=True)
