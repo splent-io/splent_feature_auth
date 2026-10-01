@@ -54,15 +54,24 @@ def test_password_from_the_environment():
     assert service.create_account.call_args.kwargs["password"] == "from-env"
 
 
-def test_refuses_a_duplicate():
+def test_refuses_a_duplicate_before_asking_for_a_password():
     service = _service(available=False)
     with patch(SERVICE, return_value=service):
-        result = CliRunner().invoke(
-            create_user, ["user1@example.com", "--password", "pw"]
-        )
+        result = CliRunner().invoke(create_user, ["user1@example.com"])
     assert result.exit_code == 1
     assert "already exists" in result.output
+    assert "Password" not in result.output
     service.create_account.assert_not_called()
+
+
+def test_mismatched_confirmation_asks_again():
+    service = _service()
+    with patch(SERVICE, return_value=service):
+        result = CliRunner().invoke(
+            create_user, ["a@example.com"], input="one\ntwo\npw\npw\n"
+        )
+    assert result.exit_code == 0, result.output
+    assert service.create_account.call_args.kwargs["password"] == "pw"
 
 
 def test_refuses_an_empty_password():

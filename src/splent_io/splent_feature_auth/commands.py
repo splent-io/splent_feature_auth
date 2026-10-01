@@ -57,9 +57,7 @@ def list_users():
 @click.argument("email")
 @click.option(
     "--password",
-    prompt=True,
-    hide_input=True,
-    confirmation_prompt=True,
+    default=None,
     envvar="AUTH_NEW_USER_PASSWORD",
     show_envvar=True,
     help="Password for the new user. Asked for, without echo, when omitted. "
@@ -77,21 +75,24 @@ def create_user(email, password, role):
 
     The way to get the first account into a production database, which
     starts empty: the deployment does not run the development seeders. With
-    the product deployed, from the CLI container::
+    the product deployed, from the CLI container:
 
         splent feature:auth create-user admin@example.com --role admin
 
-    Refuses an email that already has an account.
+    Refuses an email that already has an account, before asking for any
+    password.
     """
     from splent_io.splent_feature_auth.services import AuthenticationService
 
     email = (email or "").strip()
     role = (role or "").strip() or "user"
-    if not password:
-        raise click.ClickException("The password cannot be empty.")
     service = AuthenticationService()
     if not service.is_email_available(email):
         raise click.ClickException(f"A user with email '{email}' already exists.")
+    if password is None:
+        password = click.prompt("Password", hide_input=True, confirmation_prompt=True)
+    if not password:
+        raise click.ClickException("The password cannot be empty.")
     try:
         service.create_account(email=email, password=password, role=role, active=True)
     except ValueError as e:
