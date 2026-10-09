@@ -9,6 +9,8 @@ requires-python = ">=3.13"
 authors = [{ name = "DiversoLab", email = "diversolab@us.es" }]
 dependencies = [
     "email_validator",
+    # models.py stores UTC timestamps with pytz.
+    "pytz>=2024.1",
     # role_required lives in the framework, so an older one breaks this
     # feature at import time rather than at first use.
     "splent_framework>=1.8.0",
