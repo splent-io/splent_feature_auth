@@ -29,12 +29,22 @@ def test_an_explicit_role_wins_whatever_the_count():
     m = _load()
     assert m.legacy_role(50, "user") == "user"
     assert m.legacy_role(1, " admin ") == "admin"
+    assert m.legacy_role(2, "staff") == "staff"
 
 
 def test_an_empty_database_needs_no_backfill():
     m = _load()
     assert m.legacy_role(0, None) is None
     assert m.legacy_role(0, "") is None
+    assert m.legacy_role(0, "user") is None
+
+
+def test_a_role_outside_the_vocabulary_is_refused():
+    m = _load()
+    for typo in ("Admin", "users", "root"):
+        with pytest.raises(m.LegacyRoleUndecided) as err:
+            m.legacy_role(3, typo)
+        assert typo in str(err.value)
 
 
 def test_a_single_account_stays_admin():
@@ -45,20 +55,31 @@ def test_a_single_account_stays_admin():
 
 def test_several_accounts_without_a_decision_stop_the_migration():
     m = _load()
-    with pytest.raises(RuntimeError) as err:
+    with pytest.raises(m.LegacyRoleUndecided) as err:
         m.legacy_role(3, "")
     text = str(err.value)
     assert "AUTH_MIGRATION_LEGACY_ROLE" in text
+    assert "[tool.splent.config]" in text
+    assert "splent db:upgrade" in text
     assert "set-role" in text
     assert "3" in text
+    # The order that works, since set-role needs the column the migration adds.
+    assert text.index("splent db:upgrade") < text.index("set-role")
+
+
+def test_the_refusal_is_not_a_runtime_error():
+    # Flask-Migrate swallows RuntimeError into a logger that Alembic's
+    # fileConfig disables, so splent db:upgrade would only print a generic line.
+    m = _load()
+    assert not issubclass(m.LegacyRoleUndecided, RuntimeError)
 
 
 class _Result:
-    def __init__(self, value=None, rowcount=0):
-        self._value, self.rowcount = value, rowcount
+    def __init__(self, row=None, rowcount=0):
+        self._row, self.rowcount = row, rowcount
 
-    def scalar(self):
-        return self._value
+    def one(self):
+        return self._row
 
 
 class _Connection:
@@ -67,7 +88,7 @@ class _Connection:
 
     def execute(self, statement):
         if str(statement).lstrip().upper().startswith("SELECT"):
-            return _Result(self.users)
+            return _Result((self.users, self.users or None))
         self.updates.append(str(statement))
         return _Result(rowcount=self.users)
 
@@ -94,12 +115,14 @@ def _run_upgrade(monkeypatch, users, configured):
     return m, fake
 
 
-def test_the_refusal_happens_before_the_column_is_added(monkeypatch):
+def test_the_refusal_happens_before_the_column_is_added(monkeypatch, capsys):
     m, fake = _run_upgrade(monkeypatch, users=4, configured=None)
-    with pytest.raises(RuntimeError):
+    with pytest.raises(m.LegacyRoleUndecided):
         m.upgrade()
     assert fake.added == []
     assert fake.connection.updates == []
+    # Printed too, so the operator reads it whatever swallows the exception.
+    assert "AUTH_MIGRATION_LEGACY_ROLE" in capsys.readouterr().err
 
 
 def test_a_decided_role_adds_the_column_and_backfills(monkeypatch):
@@ -107,6 +130,8 @@ def test_a_decided_role_adds_the_column_and_backfills(monkeypatch):
     m.upgrade()
     assert fake.added == [("user", "role")]
     assert len(fake.connection.updates) == 1
+    # Only the accounts that existed when the migration counted them.
+    assert "WHERE" in fake.connection.updates[0].upper()
 
 
 def test_an_empty_database_only_adds_the_column(monkeypatch):
@@ -114,6 +139,12 @@ def test_an_empty_database_only_adds_the_column(monkeypatch):
     m.upgrade()
     assert fake.added == [("user", "role")]
     assert fake.connection.updates == []
+
+
+def test_the_variable_is_read_by_its_literal_name():
+    # The contract scanner only sees os.getenv("LITERAL"); a constant would
+    # drop the variable from requires.env_vars on the next release.
+    assert 'os.getenv("AUTH_MIGRATION_LEGACY_ROLE")' in MIGRATION.read_text()
 
 
 def test_the_feature_does_not_decide_for_the_operator():

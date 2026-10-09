@@ -69,10 +69,11 @@ AUTH_FOOTER_LOGIN = false
 # public shell names it, so its front door does not look like a different
 # site.
 AUTH_LOGIN_LAYOUT = ""
-# Read once, by the migration that introduced roles: the role every existing
-# account is given when the column appears. Empty lets the migration decide
-# only when there is nothing to decide (no accounts, or a single one, which
-# stays admin); with several accounts it stops and asks. Set "user" where
-# people can sign up, "admin" to keep every existing account as an admin.
+# Read once, by the migration that introduced roles, as the role every
+# existing account is given when the column appears. Empty lets the migration
+# decide only when there is nothing to decide (no accounts, or a single one,
+# which stays admin). With several accounts it fails and says what to set.
+# Declare it in the product's [tool.splent.config], "user" where people can
+# sign up, "admin" to keep every existing account as an administrator.
 # Changing it afterwards changes nothing, since that migration has already run.
 AUTH_MIGRATION_LEGACY_ROLE = ""

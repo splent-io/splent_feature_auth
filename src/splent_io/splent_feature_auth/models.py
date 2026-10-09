@@ -22,8 +22,8 @@ class User(db.Model, UserMixin):
     )
     active = db.Column(db.Boolean, default=True, nullable=False)
     # Shared authorization vocabulary consumed by role_required(). Least
-    # privilege by default; the migration backfills pre-existing rows to
-    # "admin" so products keep their current behaviour.
+    # privilege by default. The migration that adds it gives pre-existing rows
+    # the role in AUTH_MIGRATION_LEGACY_ROLE (see auth0002_role).
     role = db.Column(
         db.String(32), default="user", server_default="user", nullable=False
     )

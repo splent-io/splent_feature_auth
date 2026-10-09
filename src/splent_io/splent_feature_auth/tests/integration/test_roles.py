@@ -3,8 +3,8 @@ Integration tests for the role column and the shared role_required gate.
 
 The contract is least privilege: a user created without an explicit role is
 "user", and role_required denies anyone whose role is not in the allowed
-set. Products keep their pre-role behaviour through the migration backfill
-(existing rows become "admin"), which is exercised at the migration level,
+set. The role existing rows get when the column appears is decided by the
+migration (AUTH_MIGRATION_LEGACY_ROLE, see tests/unit/test_role_migration.py),
 not here.
 """
 
