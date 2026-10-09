@@ -19,12 +19,12 @@ def test_prompts_for_the_password_without_echo_and_creates_an_active_user():
     service = _service()
     with patch(SERVICE, return_value=service):
         result = CliRunner().invoke(
-            create_user, ["admin@example.com"], input="s3cret\ns3cret\n"
+            create_user, ["admin@example.com"], input="s3cret-long\ns3cret-long\n"
         )
     assert result.exit_code == 0, result.output
-    assert "s3cret" not in result.output
+    assert "s3cret-long" not in result.output
     service.create_account.assert_called_once_with(
-        email="admin@example.com", password="s3cret", role="user", active=True
+        email="admin@example.com", password="s3cret-long", role="user", active=True
     )
     assert "Created user admin@example.com with role user" in result.output
 
@@ -34,11 +34,20 @@ def test_password_and_role_as_options_for_scripts():
     with patch(SERVICE, return_value=service):
         result = CliRunner().invoke(
             create_user,
-            [" admin@example.com ", "--password", "pw", "--role", "admin"],
+            [
+                " admin@example.com ",
+                "--password",
+                "pw-longer-than-8",
+                "--role",
+                "admin",
+            ],
         )
     assert result.exit_code == 0, result.output
     service.create_account.assert_called_once_with(
-        email="admin@example.com", password="pw", role="admin", active=True
+        email="admin@example.com",
+        password="pw-longer-than-8",
+        role="admin",
+        active=True,
     )
 
 
@@ -68,10 +77,12 @@ def test_mismatched_confirmation_asks_again():
     service = _service()
     with patch(SERVICE, return_value=service):
         result = CliRunner().invoke(
-            create_user, ["a@example.com"], input="one\ntwo\npw\npw\n"
+            create_user,
+            ["a@example.com"],
+            input="one-long-pw\ntwo-long-pw\nsame-long-pw\nsame-long-pw\n",
         )
     assert result.exit_code == 0, result.output
-    assert service.create_account.call_args.kwargs["password"] == "pw"
+    assert service.create_account.call_args.kwargs["password"] == "same-long-pw"
 
 
 def test_refuses_an_empty_password():
@@ -93,7 +104,8 @@ def test_create_user_refuses_a_role_outside_the_vocabulary():
     service = _service()
     with patch(SERVICE, return_value=service):
         result = CliRunner().invoke(
-            create_user, ["a@example.com", "--password", "pw", "--role", "admn"]
+            create_user,
+            ["a@example.com", "--password", "pw-longer-than-8", "--role", "admn"],
         )
     assert result.exit_code == 2
     assert "'admn' is not a role" in result.output
@@ -115,7 +127,8 @@ def test_create_user_takes_a_role_however_it_is_spelled():
     service = _service()
     with patch(SERVICE, return_value=service):
         result = CliRunner().invoke(
-            create_user, ["a@example.com", "--password", "pw", "--role", " Staff "]
+            create_user,
+            ["a@example.com", "--password", "pw-longer-than-8", "--role", " Staff "],
         )
     assert result.exit_code == 0, result.output
     assert service.create_account.call_args.kwargs["role"] == "staff"
@@ -147,3 +160,28 @@ def test_set_role_changes_a_known_role():
     assert account.role == "admin"
     db.session.commit.assert_called_once()
     assert "role user -> admin" in result.output
+
+
+# ── The same password rule as the forms ──────────────────────────────────────
+#
+# The account forms want at least 8 characters, and the operator's commands
+# took a 3-character password for create-user and 1 for set-password.
+
+
+def test_create_user_refuses_a_short_password():
+    service = _service()
+    with patch(SERVICE, return_value=service):
+        result = CliRunner().invoke(
+            create_user, ["a@example.com", "--password", "1234567"]
+        )
+    assert result.exit_code == 1
+    assert "at least 8 characters" in result.output
+    service.create_account.assert_not_called()
+
+
+def test_set_password_refuses_a_short_password():
+    from splent_io.splent_feature_auth.commands import set_password
+
+    result = CliRunner().invoke(set_password, ["a@example.com", "--password", "short"])
+    assert result.exit_code == 1
+    assert "at least 8 characters" in result.output

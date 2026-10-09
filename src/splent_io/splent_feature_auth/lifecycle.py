@@ -32,3 +32,32 @@ def install() -> None:
     """Listen on the shared session, once however many apps are created."""
     if not event.contains(db.session, "before_flush", announce_deleted_users):
         event.listen(db.session, "before_flush", announce_deleted_users)
+
+
+# ── A new session at every login ─────────────────────────────────────────────
+#
+# The id a visitor's session had before logging in (a GET /login stores its
+# CSRF token) used to stay the same afterwards, so an id an attacker obtained
+# anonymously and planted in a victim's browser became the victim's signed-in
+# session. Flask-Login announces every login, whoever calls login_user (the
+# login form, signup's automatic login, any other feature), and a server-side
+# session interface can hand the session a new id while keeping its contents.
+# A product that keeps sessions in a signed cookie has nothing to rotate: the
+# cookie itself changes at login.
+
+
+def rotate_session(sender, **_extra):
+    """Give the session a new id once someone has logged in."""
+    regenerate = getattr(getattr(sender, "session_interface", None), "regenerate", None)
+    if regenerate is None:
+        return
+    from flask import session
+
+    regenerate(session)
+
+
+def rotate_sessions_at_login(app) -> None:
+    """Connect rotate_session to Flask-Login's user_logged_in for ``app``."""
+    from flask_login import user_logged_in
+
+    user_logged_in.connect(rotate_session, app)

@@ -32,6 +32,18 @@ def _known_role(role, param_hint: str) -> str:
     return role
 
 
+#: The same rule as the account forms (forms.py), so the operator's commands
+#: cannot set a password the product's own pages would refuse.
+MIN_PASSWORD_LENGTH = 8
+
+
+def _check_password(password: str) -> None:
+    if len(password or "") < MIN_PASSWORD_LENGTH:
+        raise click.ClickException(
+            f"The password needs at least {MIN_PASSWORD_LENGTH} characters."
+        )
+
+
 @click.command("set-password")
 @click.argument("email")
 @click.option(
@@ -43,6 +55,7 @@ def _known_role(role, param_hint: str) -> str:
 )
 def set_password(email, password):
     """Change ANY user's password, by email."""
+    _check_password(password)
     user = User.query.filter_by(email=email).first()
     if user is None:
         raise click.ClickException(f"No user with email '{email}'.")
@@ -109,6 +122,7 @@ def create_user(email, password, role):
         password = click.prompt("Password", hide_input=True, confirmation_prompt=True)
     if not password:
         raise click.ClickException("The password cannot be empty.")
+    _check_password(password)
     try:
         service.create_account(email=email, password=password, role=role, active=True)
     except ValueError as e:
