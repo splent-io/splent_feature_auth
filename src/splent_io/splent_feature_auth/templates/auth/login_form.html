@@ -28,35 +28,38 @@
             {% endfor %}
         {% endwith %}
 
+        {# Errors carry form-error, which the public theme colours, and
+           text-danger, which the admin shell's Bootstrap colours, so they
+           read as errors whichever shell the page renders in. #}
         <form action="" method="post" novalidate>
             {{ form.hidden_tag() }}
 
-            <div class="form-field">
+            {% if error %}
+                <p class="form-error text-danger mb-3" role="alert" data-reason="{{ error_reason or 'credentials' }}">{{ error }}</p>
+            {% endif %}
+
+            <div class="form-field mb-3">
                 {{ form.email.label(class="form-label") }}
-                {{ form.email(class="form-control", placeholder=_('Your email address')) }}
+                {{ form.email(class="form-control" ~ (" is-invalid" if form.email.errors else ""), placeholder=_('Your email address')) }}
                 {% for error in form.email.errors %}
-                    <p class="form-error">{{ error }}</p>
+                    <p class="form-error text-danger small">{{ error }}</p>
                 {% endfor %}
             </div>
 
-            <div class="form-field">
+            <div class="form-field mb-3">
                 {{ form.password.label(class="form-label") }}
-                {{ form.password(class="form-control", placeholder=_('Your password')) }}
+                {{ form.password(class="form-control" ~ (" is-invalid" if form.password.errors else ""), placeholder=_('Your password')) }}
                 {% for error in form.password.errors %}
-                    <p class="form-error">{{ error }}</p>
+                    <p class="form-error text-danger small">{{ error }}</p>
                 {% endfor %}
             </div>
 
-            <div class="form-field">
+            <div class="form-field form-check mb-4">
                 {{ form.remember_me(class="form-check-input") }}
                 {{ form.remember_me.label(class="form-check-label") }}
             </div>
 
-            {{ form.submit(class="btn btn-primary") }}
-
-            {% if error %}
-                <p class="form-error">{{ error }}</p>
-            {% endif %}
+            {{ form.submit(class="btn btn-primary mb-3") }}
 
             {% for hook in get_template_hooks("auth.login.form_footer") %}
                 {{ hook() | safe }}

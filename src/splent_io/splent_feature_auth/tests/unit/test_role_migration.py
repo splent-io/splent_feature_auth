@@ -67,6 +67,46 @@ def test_several_accounts_without_a_decision_stop_the_migration():
     assert text.index("splent db:upgrade") < text.index("set-role")
 
 
+def test_the_refusal_says_how_the_value_reaches_the_migration():
+    """The migration reads os.getenv, not the product's pyproject.
+
+    Declaring the variable in [tool.splent.config] and running db:upgrade
+    again failed the same way, because nothing had copied the value into the
+    environment the migration runs in. In development product:env --merge
+    does that. In production product:build writes the declared value to
+    docker/.env.deploy.example and product:deploy brings it into
+    docker/.env.deploy, whose keys it resets to the template, so a value
+    typed only into .env.deploy is lost. The container then migrates when it
+    starts.
+    """
+    m = _load()
+    with pytest.raises(m.LegacyRoleUndecided) as err:
+        m.legacy_role(3, "")
+    text = str(err.value)
+    assert "splent product:env --merge --dev" in text
+    # Declared, then carried into the environment, then migrated.
+    assert (
+        text.index("[tool.splent.config]")
+        < text.index("product:env --merge")
+        < text.index("splent db:upgrade")
+    )
+    # Production, the way the CLI does it.
+    assert (
+        text.index("splent product:build")
+        < text.index("docker/.env.deploy.example")
+        < text.index("splent product:deploy")
+    )
+    assert "applies the migration when it starts" in text
+    assert "set it in docker/.env.deploy" not in text
+
+
+def test_a_typo_refusal_says_how_the_value_reaches_the_migration_too():
+    m = _load()
+    with pytest.raises(m.LegacyRoleUndecided) as err:
+        m.legacy_role(3, "Admin")
+    assert "docker/.env.deploy.example" in str(err.value)
+
+
 def test_the_refusal_is_not_a_runtime_error():
     # Flask-Migrate swallows RuntimeError into a logger that Alembic's
     # fileConfig disables, so splent db:upgrade would only print a generic line.

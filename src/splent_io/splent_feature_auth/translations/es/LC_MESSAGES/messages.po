@@ -104,6 +104,10 @@ msgstr "Guardar cambios"
 msgid "Invalid credentials"
 msgstr "Credenciales incorrectas"
 
+#: src/splent_io/splent_feature_auth/routes.py
+msgid "Too many failed attempts. Wait a few minutes and try again."
+msgstr "Demasiados intentos fallidos. Espera unos minutos y vuelve a intentarlo."
+
 #: src/splent_io/splent_feature_auth/routes.py:112
 msgid "You cannot deactivate your own account."
 msgstr "No puedes desactivar tu propia cuenta."
@@ -159,6 +163,8 @@ msgid ""
 "Administrators manage the whole panel, staff edit content, users only "
 "read what is published."
 msgstr ""
+"Los administradores gestionan todo el panel, el personal docente edita el "
+"contenido y los usuarios solo leen lo publicado."
 
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:59
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:37
@@ -275,3 +281,17 @@ msgstr "¿Borrar %(email)s definitivamente?"
 
 msgid "Delete"
 msgstr "Borrar"
+
+msgid "This account is not active yet. Follow the link in the confirmation email we sent you."
+msgstr "Esta cuenta aún no está activa. Sigue el enlace del correo de confirmación que te enviamos."
+
+msgid "This account is not active. Ask an administrator to activate it."
+msgstr "Esta cuenta no está activa. Pide a un administrador que la active."
+
+#, python-format
+msgid "%(email)s was not deleted because records in %(table)s still belong to it. Deactivate the account instead, or remove those records first."
+msgstr "%(email)s no se ha borrado porque aún tiene registros en %(table)s. Desactiva la cuenta en su lugar o borra antes esos registros."
+
+#, python-format
+msgid "%(email)s was not deleted because other records still belong to it. Deactivate the account instead, or remove those records first."
+msgstr "%(email)s no se ha borrado porque aún tiene otros registros. Desactiva la cuenta en su lugar o borra antes esos registros."

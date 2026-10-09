@@ -38,5 +38,35 @@ def inject_config(app):
             # nav. Off unless the product asks for it.
             "AUTH_FOOTER_LOGIN": footer_login.strip().lower() in ("1", "true", "yes"),
             "AUTH_LOGIN_LAYOUT": login_layout or None,
+            # The login throttle (see throttle.py for why these numbers).
+            # Failed logins allowed from one address against one account,
+            # checked before the password is verified.
+            "AUTH_LOGIN_MAX_ATTEMPTS": _whole(os.getenv("AUTH_LOGIN_MAX_ATTEMPTS"), 10),
+            # Failed logins allowed against one account from every address
+            # together. Never refuses the right password.
+            "AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS": _whole(
+                os.getenv("AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS"), 50
+            ),
+            # Failed logins allowed from one address against every account
+            # together, for one address spraying many accounts. Far above
+            # what the people behind a campus NAT mistype.
+            "AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS": _whole(
+                os.getenv("AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS"), 200
+            ),
+            # The window all three are counted over, in seconds.
+            "AUTH_LOGIN_WINDOW_SECONDS": _whole(
+                os.getenv("AUTH_LOGIN_WINDOW_SECONDS"), 900
+            ),
         }
     )
+
+
+def _whole(value, default: int) -> int:
+    """A whole number from the environment, or the default when it is unset,
+    blank or not a number. A typo in a .env must not stop the app starting
+    or take the throttle away, so it falls back to the safe default."""
+    try:
+        number = int(str(value).strip())
+    except (TypeError, ValueError):
+        return default
+    return number if number >= 0 else default

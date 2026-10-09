@@ -1,12 +1,74 @@
 import os
+import re
 
+from flask import current_app
 from flask_login import login_user, current_user
+from sqlalchemy.exc import IntegrityError
 
 from splent_io.splent_feature_auth.models import User
 from splent_io.splent_feature_auth.repositories import UserRepository
 from splent_io.splent_feature_auth.signals import user_registered
 from splent_framework.configuration.configuration import uploads_folder_name
 from splent_framework.services.BaseService import BaseService
+from splent_framework.services.service_locator import get_all_services
+
+
+# ── E-mail confirmation, as a plug-in step ───────────────────────────────────
+#
+# Public signup opens the account at once, unless the product installs a
+# feature that confirms the address first. This is a contract auth defines
+# (see signals.py). A feature that confirms addresses registers a service
+# under this name in its init_feature,
+#
+#     register_service(app, "ConfirmemailService", ConfirmemailService)
+#
+# and listens to user-registered to send its e-mail. The account is then
+# created inactive and the feature activates it when the link is followed.
+# Without one, an inactive account would wait for an e-mail nobody sends, and
+# its owner would be told the password is wrong.
+EMAIL_CONFIRMATION_SERVICE = "ConfirmemailService"
+
+
+def email_confirmation_installed(app=None) -> bool:
+    """Whether a new account waits for its address to be confirmed."""
+    app = app or current_app
+    return EMAIL_CONFIRMATION_SERVICE in get_all_services(app)
+
+
+# ── Deleting an account something still points at ───────────────────────────
+#
+# What the driver says when a row elsewhere still references the account.
+# MySQL and MariaDB name the child table inside "constraint fails (...)",
+# PostgreSQL says "referenced from table". SQLite names nothing.
+_REFERENCING_TABLE = (
+    re.compile(r"foreign key constraint fails \(`?(?:[^`.]+`?\.`?)?([^`,\s]+)`?"),
+    re.compile(r'referenced from table "([^"]+)"'),
+    re.compile(r'foreign key constraint "[^"]+" on table "([^"]+)"'),
+)
+
+
+def referencing_table(error: Exception) -> str | None:
+    """The table whose rows still point at a row the database refused to
+    delete, when the driver's message names it."""
+    text = str(getattr(error, "orig", None) or error)
+    for pattern in _REFERENCING_TABLE:
+        match = pattern.search(text)
+        if match:
+            return match.group(1)
+    return None
+
+
+class AccountInUseError(ValueError):
+    """The database refused to delete an account other rows still point at.
+
+    Features remove what they own when an account goes (the user-deleting
+    signal); this is what is left when one of them does not. ``table`` names
+    the rows in the way when the database says which they are.
+    """
+
+    def __init__(self, table: str | None = None):
+        self.table = table
+        super().__init__(table or "")
 
 
 class AuthenticationService(BaseService):
@@ -20,14 +82,31 @@ class AuthenticationService(BaseService):
             return True
         return False
 
+    def is_pending_activation(self, email: str, password: str) -> bool:
+        """Whether the login failed only because the account is not open yet.
+
+        Only with the right password, so the answer tells nothing about an
+        address to someone who does not already hold the account.
+        """
+        user = self.repository.get_by_email(email, active=False)
+        return user is not None and user.check_password(password)
+
     def is_email_available(self, email: str) -> bool:
         return not self.repository.email_exists(email)
 
     def create_user(self, **kwargs):
-        """Create a User only. Emits user_registered signal for dependent features."""
+        """Create a User only. Emits user_registered signal for dependent features.
+
+        The account is active unless the product confirms addresses (see
+        EMAIL_CONFIRMATION_SERVICE), in which case it waits for the
+        confirmation feature to open it. A caller may still pass ``active``.
+        """
         try:
             email = kwargs.pop("email", None)
             password = kwargs.pop("password", None)
+            active = kwargs.pop("active", None)
+            if active is None:
+                active = not email_confirmation_installed()
 
             if not email:
                 raise ValueError("Email is required.")
@@ -37,16 +116,14 @@ class AuthenticationService(BaseService):
             user_data = {
                 "email": email,
                 "password": password,
-                "active": False,
+                "active": bool(active),
                 # Least privilege unless the caller says otherwise; public
                 # signup and SSO flows must never mint privileged accounts.
                 "role": kwargs.pop("role", None) or "user",
             }
             user = self.create(**user_data)
 
-            # Emit signal — profile, confirmemail, etc. can react
-            from flask import current_app
-
+            # Emit signal: profile, confirmemail, etc. can react
             user_registered.send(current_app._get_current_object(), user=user, **kwargs)
 
             return user
@@ -57,8 +134,9 @@ class AuthenticationService(BaseService):
     # ── Accounts managed by an administrator ─────────────────────────────
     #
     # Unlike create_user() above, which serves public signup and therefore
-    # mints inactive plain users, these are what an administrator does from
-    # the panel: the account is usable at once and carries the role chosen.
+    # mints plain users (inactive while an e-mail confirmation is pending),
+    # these are what an administrator does from the panel: the account is
+    # usable at once and carries the role chosen.
 
     def create_account(
         self, *, email: str, password: str, role: str, active: bool = True
@@ -140,10 +218,17 @@ class AuthenticationService(BaseService):
         Deactivating is what most cases want, since it shuts the door and
         keeps the trail of who wrote what. This is for the account that
         should never have existed.
+
+        Features holding rows for the account remove them on the way (the
+        user-deleting signal). When rows the database will not let go of are
+        left, it raises AccountInUseError and nothing is deleted.
         """
         try:
             self.repository.session.delete(user)
             self.repository.session.commit()
+        except IntegrityError as exc:
+            self.repository.session.rollback()
+            raise AccountInUseError(referencing_table(exc)) from exc
         except Exception:
             self.repository.session.rollback()
             raise

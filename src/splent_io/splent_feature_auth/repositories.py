@@ -24,8 +24,9 @@ class UserRepository(BaseRepository):
         """Whether the address is taken, in any account state.
 
         get_by_email filters on active because login must ignore disabled
-        accounts. Availability is a different question: sign-up creates users
-        inactive, so an active-only check reports a just-registered address as
-        free and the insert then dies on the unique index.
+        accounts. Availability is a different question: an account can be
+        inactive (switched off, or waiting for its address to be confirmed),
+        and an active-only check reports its address as free, so the insert
+        then dies on the unique index.
         """
         return self.model.query.filter_by(email=email).first() is not None

@@ -58,3 +58,32 @@ class User(db.Model, UserMixin):
         from splent_framework.configuration.configuration import uploads_folder_name
 
         return os.path.join(uploads_folder_name(), "temp", str(self.id))
+
+
+class ThrottleFailure(db.Model):
+    """One failed login, counted by the shared throttle (see throttle.py).
+
+    A row per failure rather than a counter per caller: every worker only
+    ever INSERTs, so two workers recording at the same moment cannot lose
+    each other's count the way a read, add one, write back would.
+
+    ``bucket`` is a keyed digest of what the failure is counted against (an
+    address and an account, or an account alone), never the address or the
+    e-mail themselves. ``expires_at`` is when the failure leaves its window,
+    in whole seconds since the epoch, so one index answers both questions the
+    table is ever asked: how many live failures a bucket holds, and which
+    rows nobody needs any more.
+    """
+
+    __tablename__ = "auth_throttle_failure"
+    __table_args__ = (
+        db.Index("ix_auth_throttle_failure_bucket_expires", "bucket", "expires_at"),
+        db.Index("ix_auth_throttle_failure_expires", "expires_at"),
+    )
+
+    # BIGINT, because a flood of failures is exactly what this table is for
+    # and an INT id would run out under one. SQLite only numbers an INTEGER
+    # primary key by itself, hence the variant for the unit tests.
+    id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), primary_key=True)
+    bucket = db.Column(db.String(64), nullable=False)
+    expires_at = db.Column(db.BigInteger, nullable=False)

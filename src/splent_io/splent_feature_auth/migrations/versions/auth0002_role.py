@@ -10,8 +10,12 @@ backfill, and a single account (the old one-admin setup) stays admin. With
 several accounts it stops before touching the table, because in a product
 where strangers can sign up making them all admins would hand out the panel.
 The operator then declares the variable in the product's [tool.splent.config]
-as "user" or "admin" and runs splent db:upgrade again. With "user", the staff
-is promoted afterwards with "splent feature:auth set-role". The number of
+as "user" or "admin" and brings it into the environment this migration
+reads. In development splent product:env --merge --dev does that, then
+splent db:upgrade runs again. In production splent product:build writes it
+to docker/.env.deploy.example, splent product:deploy brings it into
+docker/.env.deploy, and the container applies the migration when it starts.
+With "user", the staff is promoted afterwards with "splent feature:auth set-role". The number of
 backfilled accounts is printed so the promotion is never silent.
 
 Revision ID: auth0002_role
@@ -46,11 +50,19 @@ class LegacyRoleUndecided(Exception):
 
 
 def _how_to_decide() -> str:
+    # The migration reads the environment, not the product's pyproject, so
+    # declaring the value is not enough on its own: it has to be carried into
+    # the environment the migration runs in before db:upgrade is run again.
     return (
         f"Declare {LEGACY_ROLE_ENV} in the product's [tool.splent.config], as "
         f'"user" if people can sign up on their own or "admin" to keep every '
-        f"existing account as an administrator, and run splent db:upgrade "
-        f"again. With user, promote your staff afterwards with "
+        f"existing account as an administrator. Then bring it into the "
+        f"environment this migration reads. In development run "
+        f"splent product:env --merge --dev and then splent db:upgrade again. "
+        f"In production splent product:build writes it to "
+        f"docker/.env.deploy.example, splent product:deploy brings it into "
+        f"docker/.env.deploy, and the container applies the migration when "
+        f"it starts. With user, promote your staff afterwards with "
         f"splent feature:auth set-role <email> admin."
     )
 

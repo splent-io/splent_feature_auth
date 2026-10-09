@@ -36,7 +36,9 @@
                 <th>{{ _('Role') }}</th>
                 <th>{{ _('Status') }}</th>
                 <th>{{ _('Created') }}</th>
-                <th class="text-end">{{ _('Actions') }}</th>
+                {# Pinned to the right in the panel (admin's panel.css), so
+                   Edit and Delete stay in view on a phone. #}
+                <th class="text-end sp-sticky-end">{{ _('Actions') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -47,7 +49,7 @@
                     {% if user.role == 'admin' %}<span class="badge bg-primary">{{ _('Administrator') }}</span>
                     {% elif user.role == 'staff' %}<span class="badge bg-info text-dark">{{ _('Staff') }}</span>
                     {% elif user.role == 'user' %}<span class="badge bg-light text-dark border">{{ _('User') }}</span>
-                    {# A role the vocabulary does not know, given from the terminal for a gate a product added. Spelled as stored, so it is not mistaken for a plain user. #}
+                    {# A role the vocabulary does not know, written by an earlier set-role or by hand. Spelled as stored, so it is not mistaken for a plain user. #}
                     {% else %}<span class="badge bg-secondary">{{ user.role }}</span>{% endif %}
                 </td>
                 <td>
@@ -55,14 +57,18 @@
                     {% else %}<span class="text-muted">{{ _('Inactive') }}</span>{% endif %}
                 </td>
                 <td class="text-muted small">{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '' }}</td>
-                <td class="text-end text-nowrap">
+                <td class="text-end text-nowrap sp-sticky-end">
                     <a href="{{ url_for('auth.admin_users_edit', user_id=user.id) }}" class="btn btn-sm btn-outline-primary">{{ _('Edit') }}</a>
                     {% if user.id != current_user.id %}
                     {# Deactivating is the usual answer and lives on the edit
-                       screen; this is for the account created by mistake. #}
+                       screen; this is for the account created by mistake.
+                       The address is the account holder's own text, so it
+                       reaches the script as plain text (striptags undoes
+                       the HTML escaping) turned into JSON, in a single
+                       quoted attribute no quote in it can leave. #}
                     <form method="POST" class="d-inline"
                           action="{{ url_for('auth.admin_users_delete', user_id=user.id) }}"
-                          onsubmit="return confirm('{{ _('Delete %(email)s for good?', email=user.email) }}')">
+                          onsubmit='return confirm({{ _("Delete %(email)s for good?", email=user.email) | striptags | tojson }})'>
                         {{ confirm_form.hidden_tag() }}
                         <button class="btn btn-sm btn-outline-danger" type="submit">{{ _('Delete') }}</button>
                     </form>

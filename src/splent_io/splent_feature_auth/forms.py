@@ -104,8 +104,8 @@ class UserEditForm(FlaskForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # An account given a role outside ROLES from the terminal ("editor",
-        # say, for a gate a product added) must not be demoted by the first
+        # An account holding a role outside ROLES ("editor", say, written by
+        # an earlier set-role or by hand) must not be changed by the first
         # edit that touches something else: with the value missing from the
         # choices the select fell back to its first entry, Administrator, and
         # saving promoted the account. The stored value stays on offer, and

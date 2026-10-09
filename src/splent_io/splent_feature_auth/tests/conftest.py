@@ -1,7 +1,26 @@
 from splent_framework.fixtures.fixtures import *  # noqa: F401,F403
 import pytest
 from splent_io.splent_feature_auth.models import User
+from splent_io.splent_feature_auth.throttle import (
+    login_account_throttle,
+    login_address_throttle,
+    login_source_throttle,
+)
 from splent_framework.db import db
+
+
+@pytest.fixture(autouse=True)
+def clean_login_throttle():
+    """What the login throttle counts in the process outlives a database
+    reset, so every test starts from nothing. The rows in the database go
+    with it."""
+    login_address_throttle.reset()
+    login_account_throttle.reset()
+    login_source_throttle.reset()
+    yield
+    login_address_throttle.reset()
+    login_account_throttle.reset()
+    login_source_throttle.reset()
 
 
 @pytest.fixture(scope="function")

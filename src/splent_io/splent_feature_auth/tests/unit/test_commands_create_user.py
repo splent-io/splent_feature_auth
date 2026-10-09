@@ -81,3 +81,69 @@ def test_refuses_an_empty_password():
     assert result.exit_code == 1
     assert "cannot be empty" in result.output
     service.create_account.assert_not_called()
+
+
+# ── Roles outside the vocabulary ─────────────────────────────────────────────
+#
+# Any string used to be accepted, so a typo left an account with a role no
+# gate knows: it reads as a plain user everywhere, with no hint why.
+
+
+def test_create_user_refuses_a_role_outside_the_vocabulary():
+    service = _service()
+    with patch(SERVICE, return_value=service):
+        result = CliRunner().invoke(
+            create_user, ["a@example.com", "--password", "pw", "--role", "admn"]
+        )
+    assert result.exit_code == 2
+    assert "'admn' is not a role" in result.output
+    assert "admin, staff, user" in result.output
+    assert "--role" in result.output
+    service.create_account.assert_not_called()
+
+
+def test_create_user_refuses_the_role_before_asking_for_a_password():
+    service = _service()
+    with patch(SERVICE, return_value=service):
+        result = CliRunner().invoke(create_user, ["a@example.com", "--role", "root"])
+    assert result.exit_code == 2
+    assert "Password" not in result.output
+    service.create_account.assert_not_called()
+
+
+def test_create_user_takes_a_role_however_it_is_spelled():
+    service = _service()
+    with patch(SERVICE, return_value=service):
+        result = CliRunner().invoke(
+            create_user, ["a@example.com", "--password", "pw", "--role", " Staff "]
+        )
+    assert result.exit_code == 0, result.output
+    assert service.create_account.call_args.kwargs["role"] == "staff"
+
+
+def test_set_role_refuses_a_role_outside_the_vocabulary():
+    from splent_io.splent_feature_auth.commands import set_role
+
+    with patch("splent_io.splent_feature_auth.commands.User") as user_model:
+        result = CliRunner().invoke(set_role, ["a@example.com", "editor"])
+    assert result.exit_code == 2
+    assert "'editor' is not a role" in result.output
+    assert "admin, staff, user" in result.output
+    # Refused before the account is even looked up.
+    user_model.query.filter_by.assert_not_called()
+
+
+def test_set_role_changes_a_known_role():
+    from splent_io.splent_feature_auth.commands import set_role
+
+    account = MagicMock(role="user")
+    with (
+        patch("splent_io.splent_feature_auth.commands.User") as user_model,
+        patch("splent_io.splent_feature_auth.commands.db") as db,
+    ):
+        user_model.query.filter_by.return_value.first.return_value = account
+        result = CliRunner().invoke(set_role, ["a@example.com", "admin"])
+    assert result.exit_code == 0, result.output
+    assert account.role == "admin"
+    db.session.commit.assert_called_once()
+    assert "role user -> admin" in result.output

@@ -186,10 +186,11 @@ def test_unknown_account_is_a_404(admin_client):
 
 # ── Roles the vocabulary does not know ───────────────────────────────────────
 #
-# "splent feature:auth set-role someone@example.com editor" is a legitimate
-# thing to do for a gate a product added. The panel used to list such an
-# account as a plain user and, worse, preselect Administrator on its edit
-# form, so saving anything else about it promoted it.
+# The terminal now refuses a role outside models.ROLES, but a database can
+# still hold one: written by an earlier release of set-role, by hand, or by an
+# import. The panel used to list such an account as a plain user and, worse,
+# preselect Administrator on its edit form, so saving anything else about it
+# promoted it.
 
 
 def _role_block(html):
@@ -342,3 +343,34 @@ def test_the_list_offers_delete_for_others_but_not_for_you(admin_client, test_ap
     html = admin_client.get("/admin/users").get_data(as_text=True)
     assert f"/admin/users/{other_id}/delete" in html
     assert f"/admin/users/{me_id}/delete" not in html
+
+
+def test_an_address_cannot_break_out_of_the_delete_confirmation(admin_client, test_app):
+    """Public signup accepts quotes, plus signs and backticks in the local
+    part, and the address was written into an inline confirm('...'). HTML
+    escaping does not help there: the browser decodes &#39; back into a quote
+    before the script runs, so the address ran as code in the admin's
+    browser."""
+    hostile = "x'+alert`1`+'@example.com"
+    with test_app.app_context():
+        db.session.add(User(email=hostile, password="irrelevant1", active=True))
+        db.session.commit()
+
+    html = admin_client.get("/admin/users").get_data(as_text=True)
+
+    # What the browser runs: the attribute, HTML-decoded, must be one call
+    # whose single argument is the whole sentence as a JSON string.
+    import html as html_module
+    import json
+    import re
+
+    scripts = [
+        html_module.unescape(m)
+        for m in re.findall(r"onsubmit='([^']*)'", html)
+        if "for good?" in html_module.unescape(m)
+    ]
+    hostile_calls = [s for s in scripts if "alert" in s]
+    assert len(hostile_calls) == 1
+    call = re.fullmatch(r"return confirm\((\".*\")\)", hostile_calls[0])
+    assert call, hostile_calls[0]
+    assert json.loads(call.group(1)) == f"Delete {hostile} for good?"

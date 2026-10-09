@@ -19,7 +19,19 @@ from splent_io.splent_feature_auth.forms import (
     UserEditForm,
 )
 from splent_io.splent_feature_auth.models import User
-from splent_io.splent_feature_auth.services import AuthenticationService
+from splent_io.splent_feature_auth.services import (
+    AccountInUseError,
+    AuthenticationService,
+    email_confirmation_installed,
+)
+from splent_io.splent_feature_auth.throttle import (
+    account_identity,
+    bucket_key,
+    login_account_throttle,
+    login_address_throttle,
+    login_source_throttle,
+)
+from splent_framework.services.service_locator import get_service_class
 
 
 authentication_service = AuthenticationService()
@@ -67,9 +79,51 @@ def safe_next_url(candidate) -> str | None:
     return candidate
 
 
+def _client_address() -> str:
+    """The address the login throttle counts against.
+
+    ``request.remote_addr`` is the peer, which is the reverse proxy itself
+    unless the product sets SPLENT_TRUSTED_PROXIES, which makes the framework
+    install Werkzeug's ProxyFix once for the whole app. This reads whatever
+    that produced and never X-Forwarded-For, which any caller can write.
+    """
+    return request.remote_addr or "unknown"
+
+
+def _too_many_attempts(form, retry_after: int):
+    """The login form again, refused, saying when to come back."""
+    return (
+        render_template(
+            "auth/login_form.html",
+            form=form,
+            error=_("Too many failed attempts. Wait a few minutes and try again."),
+            error_reason="throttled",
+        ),
+        429,
+        {"Retry-After": str(retry_after)},
+    )
+
+
 @auth_bp.route("/login", methods=["GET", "POST"])
 @guest_required
 def login():
+    """The login form, throttled (see throttle.py).
+
+    The buckets are consulted at two different moments, and the order is the
+    whole design. The SOURCE bucket (this address against every account) and
+    the ADDRESS bucket (this address against this account) are checked before
+    the password is verified, because verifying one is the work worth
+    refusing and a guesser spends those budgets on themselves. The ACCOUNT
+    bucket (this account from anywhere) is checked only after wrong
+    credentials, so whoever types the right password gets in however much
+    noise a stranger has made. A success clears the address and account
+    buckets. The source bucket stays, so a sprayer cannot reset it with an
+    account of their own.
+
+    The account is the one the database resolves the typed address to, so
+    every spelling its collation equates (accents, full width) counts
+    against the same budget.
+    """
     form = LoginForm()
     # The form carries it from then on, so a mistyped password, which posts
     # back without the query string, does not lose where the reader was
@@ -78,13 +132,55 @@ def login():
         request.args.get("next")
     )
     if request.method == "POST" and form.validate_on_submit():
+        # Fixed length digests, never the caller's own text.
+        client = _client_address()
+        account = account_identity(form.email.data)
+        source_key = bucket_key("source", client)
+        address_key = bucket_key("address", client, account)
+        account_key = bucket_key("account", account)
+
+        retry_after = login_source_throttle.retry_after(
+            source_key
+        ) or login_address_throttle.retry_after(address_key)
+        if retry_after:
+            return _too_many_attempts(form, retry_after)
+
         if authentication_service.login(
             form.email.data, form.password.data, remember=form.remember_me.data
         ):
+            login_address_throttle.clear(address_key)
+            login_account_throttle.clear(account_key)
             return redirect(form.next.data or landing_url())
 
+        # The right password on an account that is not open yet used to get
+        # "Invalid credentials" too, so a person who had just signed up was
+        # told their password was wrong.
+        if authentication_service.is_pending_activation(
+            form.email.data, form.password.data
+        ):
+            if email_confirmation_installed():
+                error = _(
+                    "This account is not active yet. Follow the link in the "
+                    "confirmation email we sent you."
+                )
+            else:
+                error = _(
+                    "This account is not active. Ask an administrator to activate it."
+                )
+            reason = "inactive"
+        else:
+            # Only wrong credentials are a guess. The right password on a
+            # closed account above spends neither budget.
+            login_source_throttle.record_failure(source_key)
+            login_address_throttle.record_failure(address_key)
+            login_account_throttle.record_failure(account_key)
+            account_retry = login_account_throttle.retry_after(account_key)
+            if account_retry:
+                return _too_many_attempts(form, account_retry)
+            error = _("Invalid credentials")
+            reason = "credentials"
         return render_template(
-            "auth/login_form.html", form=form, error=_("Invalid credentials")
+            "auth/login_form.html", form=form, error=error, error_reason=reason
         )
 
     return render_template("auth/login_form.html", form=form)
@@ -108,10 +204,23 @@ ACCOUNT_ROLES = ("admin",)
 
 
 def _panel_url() -> str:
-    """The admin dashboard when the product has one, for the breadcrumb."""
-    if "admin.dashboard" in current_app.view_functions:
-        return url_for("admin.dashboard")
-    return ""
+    """The admin dashboard, for the breadcrumb and the footer, when the
+    product has one and the signed-in account may open it.
+
+    A plain user was sent to a 403 by the breadcrumb of their own account
+    page. Who may open the panel is the admin feature's call, so it is asked
+    through its service (AdminService.can_open_panel) rather than guessed.
+    """
+    if "admin.dashboard" not in current_app.view_functions:
+        return ""
+    try:
+        admin_service = get_service_class(current_app, "AdminService")
+    except KeyError:
+        admin_service = None
+    can_open = getattr(admin_service, "can_open_panel", None)
+    if can_open is not None and not can_open(current_user):
+        return ""
+    return url_for("admin.dashboard")
 
 
 def _refuse_self_lockout(user: User, form: UserEditForm) -> str | None:
@@ -205,8 +314,30 @@ def admin_users_delete(user_id):
         flash(_("You cannot delete your own account."), "danger")
         return redirect(url_for("auth.admin_users"))
     email = user.email
-    authentication_service.delete_account(user)
-    flash(_("Account %(email)s was deleted.", email=email), "success")
+    try:
+        authentication_service.delete_account(user)
+    except AccountInUseError as exc:
+        # Features remove what they keep for the account as it goes. Rows the
+        # database still will not let go of are a decision for a person, and
+        # deactivating keeps them readable while shutting the door.
+        if exc.table:
+            message = _(
+                "%(email)s was not deleted because records in %(table)s still "
+                "belong to it. Deactivate the account instead, or remove "
+                "those records first.",
+                email=email,
+                table=exc.table,
+            )
+        else:
+            message = _(
+                "%(email)s was not deleted because other records still belong "
+                "to it. Deactivate the account instead, or remove those "
+                "records first.",
+                email=email,
+            )
+        flash(message, "danger")
+    else:
+        flash(_("Account %(email)s was deleted.", email=email), "success")
     return redirect(url_for("auth.admin_users"))
 
 

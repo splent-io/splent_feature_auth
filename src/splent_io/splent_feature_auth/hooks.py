@@ -116,12 +116,11 @@ def footer_login_link():
 
 
 def _panel_url():
-    """The admin dashboard when the product has one, else nothing."""
-    from flask import current_app, url_for
+    """The admin dashboard when the product has one and the account may open
+    it, else nothing (see routes._panel_url)."""
+    from splent_io.splent_feature_auth.routes import _panel_url as panel_url
 
-    if "admin.dashboard" in current_app.view_functions:
-        return url_for("admin.dashboard")
-    return ""
+    return panel_url()
 
 
 register_template_hook("layout.footer", footer_login_link)

@@ -12,7 +12,17 @@ def init_feature(app):
     from .models import User
     from splent_framework.settings.settings_schema import register_settings
 
+    from .lifecycle import install as announce_account_deletions
+
     register_service(app, "AuthenticationService", AuthenticationService)
+    # config.inject_config has already run, so the login throttle picks up
+    # the product's budget instead of the module defaults.
+    from .throttle import configure_from_app as configure_login_throttle
+
+    configure_login_throttle(app)
+    # Every deletion of an account, whoever makes it, tells the features
+    # holding rows for it first (the user-deleting signal).
+    announce_account_deletions()
 
     # Admin-configurable behaviour (framework renders the panel from this
     # schema). Both hooks render per request, so the panel value takes effect

@@ -37,23 +37,23 @@ archetype = "full"
 [tool.splent.contract.provides]
 routes     = ["/account", "/admin/users", "/admin/users/<int:user_id>/delete", "/admin/users/<int:user_id>/edit", "/admin/users/new", "/login", "/logout"]
 blueprints = ["auth_bp"]
-models     = ["User"]
+models     = ["ThrottleFailure", "User"]
 commands   = ["create-user", "list-users", "set-password", "set-role"]
 hooks      = ["admin.bar.context", "layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.footer", "layout.nav.end", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
 services   = ["AuthenticationService"]
-signals    = ["user-registered"]
+signals    = ["user-deleting", "user-registered"]
 translations = ["es"]
 docker     = []
 
 [tool.splent.contract.requires]
 features = []
-env_vars = ["AUTH_FOOTER_LOGIN", "AUTH_LOGIN_LAYOUT", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN"]
+env_vars = ["AUTH_FOOTER_LOGIN", "AUTH_LOGIN_LAYOUT", "AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS", "AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS", "AUTH_LOGIN_MAX_ATTEMPTS", "AUTH_LOGIN_WINDOW_SECONDS", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN"]
 signals  = []
 
 [tool.splent.contract.extensible]
 services  = ["AuthenticationService"]
 templates = ["auth/admin/user_form.html", "auth/admin/users.html", "auth/login_form.html", "auth/my_account.html", "hooks/anonymous_sidebar_items.html", "hooks/authenticated_sidebar_items.html", "hooks/footer_login.html", "hooks/my_account_sidebar_item.html", "hooks/navbar_anonymous.html", "hooks/navbar_authenticated.html", "hooks/public_nav.html", "hooks/users_sidebar_item.html"]
-models    = ["User"]
+models    = ["ThrottleFailure", "User"]
 hooks     = ["admin.bar.context", "auth.login.form_footer", "layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.footer", "layout.nav.end", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
 routes    = true
 
@@ -74,6 +74,35 @@ AUTH_LOGIN_LAYOUT = ""
 # decide only when there is nothing to decide (no accounts, or a single one,
 # which stays admin). With several accounts it fails and says what to set.
 # Declare it in the product's [tool.splent.config], "user" where people can
-# sign up, "admin" to keep every existing account as an administrator.
+# sign up, "admin" to keep every existing account as an administrator, then
+# bring it into the environment the migration reads. In development run
+# splent product:env --merge --dev and then splent db:upgrade. In production
+# splent product:build writes it to docker/.env.deploy.example, splent
+# product:deploy brings it into docker/.env.deploy, and the container applies
+# the migration when it starts.
 # Changing it afterwards changes nothing, since that migration has already run.
 AUTH_MIGRATION_LEGACY_ROLE = ""
+# The login throttle. Failures are counted in the product's database, so
+# every worker and every container shares one count (see throttle.py). An
+# account is counted however its address is spelled. Setting one of the
+# three MAX budgets below to 0 turns that check off.
+# Failed logins allowed from one address against one account in a window,
+# checked before the password is. Per account as well as per address, so the
+# hundreds of people behind a campus or office NAT never share a budget, and
+# ten is more than anyone needs to remember their own password while holding
+# a single guesser to forty attempts an hour against one account.
+AUTH_LOGIN_MAX_ATTEMPTS = 10
+# Failed logins allowed against one account from every address together, for
+# a guesser who rotates addresses. Higher than the one above so a single
+# guesser meets their own budget first. It never refuses the right password.
+AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS = 50
+# Failed logins allowed from one address against every account together, for
+# one address spraying a password or two across many accounts, which the two
+# budgets above never see. Checked before the password and not cleared by a
+# success. When spent it refuses everyone behind that address, so it sits far
+# above a NAT's honest mistakes (a lab of a hundred people mistyping twice in
+# the same quarter of an hour) while holding a sprayer to two hundred
+# accounts per window.
+AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS = 200
+# The window the three budgets are counted over, in seconds.
+AUTH_LOGIN_WINDOW_SECONDS = 900

@@ -13,7 +13,23 @@ product database directly through SQLAlchemy.
 import click
 
 from splent_framework.db import db
-from splent_io.splent_feature_auth.models import User
+from splent_io.splent_feature_auth.models import ROLES, User
+
+
+def _known_role(role, param_hint: str) -> str:
+    """The role as stored, or a clear refusal.
+
+    Any string used to be accepted, so a typo ("admn") left an account with
+    a role no gate knows, which reads as a plain user everywhere and gives no
+    hint why the panel is shut. The vocabulary is models.ROLES.
+    """
+    role = (role or "").strip().lower()
+    if role not in ROLES:
+        raise click.BadParameter(
+            f"'{role}' is not a role. Use one of {', '.join(ROLES)}.",
+            param_hint=param_hint,
+        )
+    return role
 
 
 @click.command("set-password")
@@ -68,7 +84,7 @@ def list_users():
     "--role",
     default="user",
     show_default=True,
-    help="Role consumed by role_required() gates (for example admin or staff).",
+    help=f"Role consumed by role_required() gates, one of {', '.join(ROLES)}.",
 )
 def create_user(email, password, role):
     """Create a user who can sign in right away.
@@ -85,7 +101,7 @@ def create_user(email, password, role):
     from splent_io.splent_feature_auth.services import AuthenticationService
 
     email = (email or "").strip()
-    role = (role or "").strip() or "user"
+    role = _known_role(role or "user", "'--role'")
     service = AuthenticationService()
     if not service.is_email_available(email):
         raise click.ClickException(f"A user with email '{email}' already exists.")
@@ -104,18 +120,16 @@ def create_user(email, password, role):
 @click.argument("email")
 @click.argument("role")
 def set_role(email, role):
-    """Change ANY user's role, by email.
+    """Change ANY user's role, by email. ROLE is one of admin, staff, user.
 
     The counterpart of the role backfill: after upgrading, demote the
     accounts that should not keep administrative access and promote the
     real staff.
     """
+    role = _known_role(role, "'ROLE'")
     user = User.query.filter_by(email=email).first()
     if user is None:
         raise click.ClickException(f"No user with email '{email}'.")
-    role = (role or "").strip()
-    if not role:
-        raise click.ClickException("Role cannot be empty.")
     previous, user.role = user.role, role
     db.session.commit()
     click.secho(f"  {email}: role {previous} -> {role}.", fg="green")
