@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_auth"
-version = "1.17.0"
+version = "1.18.0"
 requires-python = ">=3.13"
 authors = [{ name = "DiversoLab", email = "diversolab@us.es" }]
 dependencies = [
@@ -36,7 +36,7 @@ archetype = "full"
 
 [tool.splent.contract.provides]
 routes     = ["/account", "/admin/users", "/admin/users/<int:user_id>/delete", "/admin/users/<int:user_id>/edit", "/admin/users/new", "/login", "/logout"]
-blueprints = []
+blueprints = ["auth_bp"]
 models     = ["User"]
 commands   = ["create-user", "list-users", "set-password", "set-role"]
 hooks      = ["admin.bar.context", "layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.footer", "layout.nav.end", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
@@ -55,7 +55,7 @@ services  = ["AuthenticationService"]
 templates = ["auth/admin/user_form.html", "auth/admin/users.html", "auth/login_form.html", "auth/my_account.html", "hooks/anonymous_sidebar_items.html", "hooks/authenticated_sidebar_items.html", "hooks/footer_login.html", "hooks/my_account_sidebar_item.html", "hooks/navbar_anonymous.html", "hooks/navbar_authenticated.html", "hooks/public_nav.html", "hooks/users_sidebar_item.html"]
 models    = ["User"]
 hooks     = ["admin.bar.context", "auth.login.form_footer", "layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.footer", "layout.nav.end", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
-routes    = false
+routes    = true
 
 # ── Configuration ─────────────────────────────────────────────────────────
 [tool.splent.config]
