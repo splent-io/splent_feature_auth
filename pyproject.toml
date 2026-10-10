@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_auth"
-version = "1.19.1"
+version = "1.19.2"
 requires-python = ">=3.13"
 authors = [{ name = "DiversoLab", email = "diversolab@us.es" }]
 dependencies = [
@@ -44,6 +44,12 @@ services   = ["AuthenticationService"]
 signals    = ["user-deleting", "user-registered"]
 translations = ["es"]
 docker     = []
+
+[tool.splent.contract.provides.commands_help]
+create-user = { usage = "EMAIL [OPTIONS]", help = "Create a user who can sign in right away." }
+list-users = { usage = "", help = "List all users in the active product." }
+set-password = { usage = "EMAIL [OPTIONS]", help = "Change ANY user's password, by email." }
+set-role = { usage = "EMAIL ROLE", help = "Change ANY user's role, by email. ROLE is one of admin, staff, user." }
 
 [tool.splent.contract.requires]
 features = []
