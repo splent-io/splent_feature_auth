@@ -74,10 +74,8 @@ def test_the_refusal_says_how_the_value_reaches_the_migration():
     again failed the same way, because nothing had copied the value into the
     environment the migration runs in. In development product:env --merge
     does that. In production product:build writes the declared value to
-    docker/.env.deploy.example and product:deploy brings it into
-    docker/.env.deploy, whose keys it resets to the template, so a value
-    typed only into .env.deploy is lost. The container then migrates when it
-    starts.
+    deploy/.env.example, product:deploy brings it into deploy/.env, and the
+    container migrates when it starts.
     """
     m = _load()
     with pytest.raises(m.LegacyRoleUndecided) as err:
@@ -93,18 +91,19 @@ def test_the_refusal_says_how_the_value_reaches_the_migration():
     # Production, the way the CLI does it.
     assert (
         text.index("splent product:build")
-        < text.index("docker/.env.deploy.example")
+        < text.index("deploy/.env.example")
         < text.index("splent product:deploy")
     )
     assert "applies the migration when it starts" in text
-    assert "set it in docker/.env.deploy" not in text
+    # The deploy bundle's files, not the ones of a deployment made before it.
+    assert "docker/.env.deploy" not in text
 
 
 def test_a_typo_refusal_says_how_the_value_reaches_the_migration_too():
     m = _load()
     with pytest.raises(m.LegacyRoleUndecided) as err:
         m.legacy_role(3, "Admin")
-    assert "docker/.env.deploy.example" in str(err.value)
+    assert "deploy/.env.example" in str(err.value)
 
 
 def test_the_refusal_is_not_a_runtime_error():

@@ -13,8 +13,8 @@ The operator then declares the variable in the product's [tool.splent.config]
 as "user" or "admin" and brings it into the environment this migration
 reads. In development splent product:env --merge --dev does that, then
 splent db:upgrade runs again. In production splent product:build writes it
-to docker/.env.deploy.example, splent product:deploy brings it into
-docker/.env.deploy, and the container applies the migration when it starts.
+to deploy/.env.example, splent product:deploy brings it into deploy/.env,
+and the container applies the migration when it starts.
 With "user", the staff is promoted afterwards with "splent feature:auth set-role". The number of
 backfilled accounts is printed so the promotion is never silent.
 
@@ -60,8 +60,8 @@ def _how_to_decide() -> str:
         f"environment this migration reads. In development run "
         f"splent product:env --merge --dev and then splent db:upgrade again. "
         f"In production splent product:build writes it to "
-        f"docker/.env.deploy.example, splent product:deploy brings it into "
-        f"docker/.env.deploy, and the container applies the migration when "
+        f"deploy/.env.example, splent product:deploy brings it into "
+        f"deploy/.env, and the container applies the migration when "
         f"it starts. With user, promote your staff afterwards with "
         f"splent feature:auth set-role <email> admin."
     )
