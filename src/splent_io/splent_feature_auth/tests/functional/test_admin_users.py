@@ -345,6 +345,7 @@ def test_the_list_offers_delete_for_others_but_not_for_you(admin_client, test_ap
     assert f"/admin/users/{me_id}/delete" not in html
 
 
+@pytest.mark.usefixtures("in_english")
 def test_an_address_cannot_break_out_of_the_delete_confirmation(admin_client, test_app):
     """Public signup accepts quotes, plus signs and backticks in the local
     part, and the address was written into an inline confirm('...'). HTML

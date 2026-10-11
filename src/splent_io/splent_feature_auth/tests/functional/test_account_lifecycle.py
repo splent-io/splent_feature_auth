@@ -126,6 +126,7 @@ def ledger(test_app, admin_client):
             conn.execute(text("DROP TABLE IF EXISTS widget_ledger"))
 
 
+@pytest.mark.usefixtures("in_english")
 def test_an_account_the_database_will_not_let_go_of_is_explained(
     admin_client, test_app, ledger
 ):
