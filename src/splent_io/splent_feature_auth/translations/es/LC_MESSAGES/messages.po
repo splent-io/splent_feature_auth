@@ -295,3 +295,7 @@ msgstr "%(email)s no se ha borrado porque aún tiene registros en %(table)s. Des
 #, python-format
 msgid "%(email)s was not deleted because other records still belong to it. Deactivate the account instead, or remove those records first."
 msgstr "%(email)s no se ha borrado porque aún tiene otros registros. Desactiva la cuenta en su lugar o borra antes esos registros."
+
+#: src/splent_io/splent_feature_auth/templates/auth/login_form.html
+msgid "or continue with"
+msgstr "o continúa con"

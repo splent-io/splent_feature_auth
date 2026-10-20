@@ -36,6 +36,12 @@
 
             {% if error %}
                 <p class="form-error text-danger mb-3" role="alert" data-reason="{{ error_reason or 'credentials' }}">{{ error }}</p>
+                {# A feature can add a hint to a wrong password, such as
+                   "this account signs in with ORCID". Never to a throttled
+                   or inactive account, whose message must stay as it is. #}
+                {% if (error_reason or 'credentials') == 'credentials' %}
+                    {{ render_template_hooks("auth.login.error_hint") }}
+                {% endif %}
             {% endif %}
 
             <div class="form-field mb-3">
@@ -60,6 +66,15 @@
             </div>
 
             {{ form.submit(class="btn btn-primary mb-3") }}
+
+            {# Sign-in providers (ORCID, GitHub...) add their buttons here. #}
+            {% set providers = render_template_hooks("auth.login.providers") %}
+            {% if providers %}
+                <div class="login-providers d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="text-muted small">{{ _('or continue with') }}</span>
+                    {{ providers }}
+                </div>
+            {% endif %}
 
             {% for hook in get_template_hooks("auth.login.form_footer") %}
                 {{ hook() | safe }}

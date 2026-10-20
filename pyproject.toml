@@ -14,8 +14,9 @@ dependencies = [
     # models.py stores UTC timestamps with pytz.
     "pytz>=2024.1",
     # role_required lives in the framework, so an older one breaks this
-    # feature at import time rather than at first use.
-    "splent_framework>=1.8.0",
+    # feature at import time rather than at first use. The login page calls
+    # render_template_hooks, which the framework has had since 1.15.0.
+    "splent_framework>=1.15.0",
 ]
 
 [tool.setuptools]
@@ -62,7 +63,7 @@ signals  = []
 services  = ["AuthenticationService"]
 templates = ["auth/admin/user_form.html", "auth/admin/users.html", "auth/login_form.html", "auth/my_account.html", "hooks/anonymous_sidebar_items.html", "hooks/authenticated_sidebar_items.html", "hooks/footer_login.html", "hooks/my_account_sidebar_item.html", "hooks/navbar_anonymous.html", "hooks/navbar_authenticated.html", "hooks/public_nav.html", "hooks/users_sidebar_item.html"]
 models    = ["ThrottleFailure", "User"]
-hooks     = ["admin.bar.context", "auth.login.form_footer", "layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.footer", "layout.nav.end", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
+hooks     = ["admin.bar.context", "auth.login.error_hint", "auth.login.form_footer", "auth.login.providers", "layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.footer", "layout.nav.end", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
 routes    = true
 
 # ── Configuration ─────────────────────────────────────────────────────────
