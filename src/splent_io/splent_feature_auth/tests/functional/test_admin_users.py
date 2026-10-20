@@ -45,6 +45,11 @@ def _user(test_app, email):
         return User.query.filter_by(email=email).first()
 
 
+# A request that should set a password sends the repeat too. The form only
+# reads it in a product that sets AUTH_PASSWORD_CONFIRM, so these pass in
+# every product (test_password_policy.py covers the setting itself).
+
+
 def test_the_screen_is_for_administrators_only(plain_client, test_client):
     assert plain_client.get("/admin/users").status_code == 403
     plain_client.get("/logout")
@@ -66,6 +71,7 @@ def test_creates_an_administrator_who_can_log_in_and_reach_the_panel(
         data={
             "email": "colleague@example.com",
             "password": "colleague1",
+            "confirm_password": "colleague1",
             "role": "admin",
             "active": "y",
         },
@@ -91,6 +97,7 @@ def test_refuses_a_duplicate_email(admin_client, test_app):
         data={
             "email": "admin@example.com",
             "password": "whatever1",
+            "confirm_password": "whatever1",
             "role": "user",
             "active": "y",
         },
@@ -129,6 +136,7 @@ def test_edits_role_status_and_password(admin_client, test_client, test_app):
             "email": "other@example.com",
             "role": "staff",
             "new_password": "renewed12",
+            "confirm_password": "renewed12",
         },
         follow_redirects=False,
     )
@@ -284,6 +292,7 @@ def test_strips_the_spaces_around_the_email(admin_client, test_app):
         data={
             "email": "  spaced@example.com  ",
             "password": "whatever1",
+            "confirm_password": "whatever1",
             "role": "user",
             "active": "y",
         },

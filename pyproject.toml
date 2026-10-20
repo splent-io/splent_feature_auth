@@ -7,6 +7,7 @@ name = "splent_feature_auth"
 version = "1.19.4"
 requires-python = ">=3.13"
 license = "LGPL-3.0-or-later"
+readme = "README.md"
 license-files = ["COPYING", "COPYING.LESSER"]
 authors = [{ name = "DiversoLab", email = "diversolab@us.es" }]
 dependencies = [
@@ -34,7 +35,7 @@ exclude = ["*.tests", "*.tests.*"]
 # and provides.routes_manual (routes built from configuration at
 # registration time, which have no literal path to find in source).
 [tool.splent.contract]
-description = "Authentication with registration, login, logout and session management"
+description = "Accounts, login, logout, sessions and one password policy for every form that sets a password"
 archetype = "full"
 
 [tool.splent.contract.provides]
@@ -56,7 +57,7 @@ set-role = { usage = "EMAIL ROLE", help = "Change ANY user's role, by email. ROL
 
 [tool.splent.contract.requires]
 features = []
-env_vars = ["AUTH_FOOTER_LOGIN", "AUTH_LOGIN_LAYOUT", "AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS", "AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS", "AUTH_LOGIN_MAX_ATTEMPTS", "AUTH_LOGIN_WINDOW_SECONDS", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN"]
+env_vars = ["AUTH_FOOTER_LOGIN", "AUTH_LOGIN_LAYOUT", "AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS", "AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS", "AUTH_LOGIN_MAX_ATTEMPTS", "AUTH_LOGIN_WINDOW_SECONDS", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN", "AUTH_PASSWORD_CONFIRM", "AUTH_PASSWORD_MIN_LENGTH"]
 signals  = []
 
 [tool.splent.contract.extensible]
@@ -115,3 +116,13 @@ AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS = 50
 AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS = 200
 # The window the three budgets are counted over, in seconds.
 AUTH_LOGIN_WINDOW_SECONDS = 900
+# The password policy. The accounts screen, My account, the create-user and
+# set-password commands and any other feature that sets a password (sign-up,
+# a reset link) all apply it.
+# The shortest password accepted. Never below 8, which is what a lower value
+# becomes. It applies when a password is set, never at login, so an account
+# whose password is shorter keeps signing in with it.
+AUTH_PASSWORD_MIN_LENGTH = 8
+# Whether a form that sets a password asks for it twice. It adds the second
+# box where a form would ask once, and My account always asks twice.
+AUTH_PASSWORD_CONFIRM = false

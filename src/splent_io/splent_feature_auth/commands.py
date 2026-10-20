@@ -11,9 +11,11 @@ product database directly through SQLAlchemy.
 """
 
 import click
+from flask_babel import force_locale
 
 from splent_framework.db import db
 from splent_io.splent_feature_auth.models import ROLES, User
+from splent_io.splent_feature_auth.passwords import password_problem
 
 
 def _known_role(role, param_hint: str) -> str:
@@ -32,16 +34,18 @@ def _known_role(role, param_hint: str) -> str:
     return role
 
 
-#: The same rule as the account forms (forms.py), so the operator's commands
-#: cannot set a password the product's own pages would refuse.
-MIN_PASSWORD_LENGTH = 8
-
-
 def _check_password(password: str) -> None:
-    if len(password or "") < MIN_PASSWORD_LENGTH:
-        raise click.ClickException(
-            f"The password needs at least {MIN_PASSWORD_LENGTH} characters."
-        )
+    """The product's password policy (passwords.py), the one its pages apply,
+    so the operator's commands cannot set a password those pages would refuse.
+
+    Worded in English like every other message of these commands, whatever
+    language the product speaks. A command that prompts for the password
+    asks for it twice itself, so there is no confirmation to compare here.
+    """
+    with force_locale("en"):
+        problem = password_problem(password)
+    if problem:
+        raise click.ClickException(problem)
 
 
 @click.command("set-password")

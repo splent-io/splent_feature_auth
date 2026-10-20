@@ -7,7 +7,12 @@ Add your feature's env vars here so the framework can track them.
 To regenerate from source code: splent feature:inject-config splent_feature_auth
 """
 
+import logging
 import os
+
+from splent_io.splent_feature_auth.passwords import MIN_LENGTH_FLOOR
+
+logger = logging.getLogger(__name__)
 
 
 def inject_config(app):
@@ -27,6 +32,8 @@ def inject_config(app):
     # back office has and what every existing product got before this
     # existed.
     login_layout = os.getenv("AUTH_LOGIN_LAYOUT", "").strip()
+
+    password_confirm = os.getenv("AUTH_PASSWORD_CONFIRM", "")
 
     app.config.update(
         {
@@ -57,8 +64,37 @@ def inject_config(app):
             "AUTH_LOGIN_WINDOW_SECONDS": _whole(
                 os.getenv("AUTH_LOGIN_WINDOW_SECONDS"), 900
             ),
+            # The password policy (see passwords.py). The shortest password
+            # any form or command accepts when one is set, never below the
+            # floor.
+            "AUTH_PASSWORD_MIN_LENGTH": _password_min_length(
+                os.getenv("AUTH_PASSWORD_MIN_LENGTH")
+            ),
+            # Whether a form that sets a password asks for it twice. Off
+            # unless the product asks for it.
+            "AUTH_PASSWORD_CONFIRM": password_confirm.strip().lower()
+            in ("1", "true", "yes"),
         }
     )
+
+
+def _password_min_length(value) -> int:
+    """The configured minimum, raised to the floor when it is below it.
+
+    A product asking for less than the floor is told so in the log rather
+    than refused at startup, and gets the floor.
+    """
+    length = _whole(value, MIN_LENGTH_FLOOR)
+    if length < MIN_LENGTH_FLOOR:
+        logger.warning(
+            "AUTH_PASSWORD_MIN_LENGTH=%s is below %s, the least auth accepts; "
+            "using %s.",
+            length,
+            MIN_LENGTH_FLOOR,
+            MIN_LENGTH_FLOOR,
+        )
+        return MIN_LENGTH_FLOOR
+    return length
 
 
 def _whole(value, default: int) -> int:

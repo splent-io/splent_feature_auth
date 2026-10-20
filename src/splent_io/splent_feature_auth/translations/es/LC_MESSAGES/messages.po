@@ -67,11 +67,6 @@ msgstr "Personal docente"
 msgid "User"
 msgstr "Usuario"
 
-#: src/splent_io/splent_feature_auth/forms.py:86
-#: src/splent_io/splent_feature_auth/forms.py:100
-msgid "At least 8 characters."
-msgstr "Al menos 8 caracteres."
-
 #: src/splent_io/splent_feature_auth/forms.py:89
 #: src/splent_io/splent_feature_auth/forms.py:96
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:36
@@ -299,3 +294,12 @@ msgstr "%(email)s no se ha borrado porque aún tiene otros registros. Desactiva 
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html
 msgid "or continue with"
 msgstr "o continúa con"
+
+#: src/splent_io/splent_feature_auth/passwords.py
+#, python-format
+msgid "The password needs at least %(count)d characters."
+msgstr "La contraseña necesita al menos %(count)d caracteres."
+
+#: src/splent_io/splent_feature_auth/forms.py
+msgid "Repeat the password"
+msgstr "Repite la contraseña"

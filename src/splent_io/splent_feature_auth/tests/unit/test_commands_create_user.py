@@ -1,9 +1,13 @@
 """feature:auth create-user, the way to put the first user in production."""
 
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from click.testing import CliRunner
+from flask import Flask
+from flask_babel import Babel
 
+from splent_io.splent_feature_auth import passwords
 from splent_io.splent_feature_auth.commands import create_user
 
 SERVICE = "splent_io.splent_feature_auth.services.AuthenticationService"
@@ -185,3 +189,64 @@ def test_set_password_refuses_a_short_password():
     result = CliRunner().invoke(set_password, ["a@example.com", "--password", "short"])
     assert result.exit_code == 1
     assert "at least 8 characters" in result.output
+
+
+# ── The product's policy, worded for the terminal ────────────────────────────
+#
+# The commands apply passwords.py, the same policy as the pages, so a product
+# that asks for longer passwords gets them from the terminal too. The message
+# stays in English like the rest of the commands' output, even in a product
+# whose default language is another.
+
+TRANSLATIONS = str(Path(passwords.__file__).parent / "translations")
+
+
+def _spanish_app(**config):
+    app = Flask(__name__)
+    app.config.update(config)
+    Babel(app, default_locale="es", default_translation_directories=TRANSLATIONS)
+    return app
+
+
+def test_create_user_follows_the_product_minimum():
+    service = _service()
+    with (
+        _spanish_app(AUTH_PASSWORD_MIN_LENGTH=12).app_context(),
+        patch(SERVICE, return_value=service),
+    ):
+        # The product speaks Spanish, so a page would say it in Spanish.
+        assert "caracteres" in passwords.password_problem("a" * 11)
+        result = CliRunner().invoke(
+            create_user, ["a@example.com", "--password", "a" * 11]
+        )
+    assert result.exit_code == 1
+    assert "at least 12 characters" in result.output
+    service.create_account.assert_not_called()
+
+
+def test_create_user_takes_a_password_of_the_product_minimum():
+    service = _service()
+    with (
+        _spanish_app(AUTH_PASSWORD_MIN_LENGTH=12).app_context(),
+        patch(SERVICE, return_value=service),
+    ):
+        result = CliRunner().invoke(
+            create_user, ["a@example.com", "--password", "a" * 12]
+        )
+    assert result.exit_code == 0, result.output
+    service.create_account.assert_called_once()
+
+
+def test_set_password_follows_the_product_minimum():
+    from splent_io.splent_feature_auth.commands import set_password
+
+    with (
+        _spanish_app(AUTH_PASSWORD_MIN_LENGTH=12).app_context(),
+        patch("splent_io.splent_feature_auth.commands.User") as user_model,
+    ):
+        result = CliRunner().invoke(
+            set_password, ["a@example.com", "--password", "a" * 11]
+        )
+    assert result.exit_code == 1
+    assert "at least 12 characters" in result.output
+    user_model.query.filter_by.assert_not_called()

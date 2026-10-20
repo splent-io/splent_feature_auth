@@ -13,6 +13,10 @@ from wtforms.validators import DataRequired, Length, Optional, Regexp
 from flask_babel import lazy_gettext as _l
 
 from splent_io.splent_feature_auth.models import ROLES
+from splent_io.splent_feature_auth.passwords import (
+    PasswordPolicy,
+    confirmation_required,
+)
 
 
 def _strip(value):
@@ -77,18 +81,33 @@ def _role_choices():
     return [(role, ROLE_LABELS.get(role, role)) for role in ROLES]
 
 
+def _ask_once_unless_configured(form) -> None:
+    """Drop the second password box unless the product asks for it.
+
+    The accounts screen asks once by default. A product that sets
+    AUTH_PASSWORD_CONFIRM gets the second box here as on every other form
+    that sets a password. Decided per form, at request time, so the value
+    the product configured is the one obeyed.
+    """
+    if not confirmation_required():
+        del form.confirm_password
+
+
 class UserCreateForm(FlaskForm):
     email = _email_field(_l("Email"))
     password = PasswordField(
-        _l("Password"),
-        validators=[
-            DataRequired(),
-            Length(min=8, message=_l("At least 8 characters.")),
-        ],
+        _l("Password"), validators=[DataRequired(), PasswordPolicy()]
+    )
+    confirm_password = PasswordField(
+        _l("Repeat the password"), validators=[PasswordPolicy(repeats="password")]
     )
     role = SelectField(_l("Role"), choices=_role_choices, default="user")
     active = BooleanField(_l("Active"), default=True)
     submit = SubmitField(_l("Create account"))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _ask_once_unless_configured(self)
 
 
 class UserEditForm(FlaskForm):
@@ -97,13 +116,18 @@ class UserEditForm(FlaskForm):
     active = BooleanField(_l("Active"))
     new_password = PasswordField(
         _l("New password"),
-        validators=[Optional(), Length(min=8, message=_l("At least 8 characters."))],
+        validators=[Optional(), PasswordPolicy()],
         description=_l("Leave it blank to keep the current one."),
+    )
+    confirm_password = PasswordField(
+        _l("Repeat the new password"),
+        validators=[PasswordPolicy(repeats="new_password")],
     )
     submit = SubmitField(_l("Save changes"))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        _ask_once_unless_configured(self)
         # An account holding a role outside ROLES ("editor", say, written by
         # an earlier set-role or by hand) must not be changed by the first
         # edit that touches something else: with the value missing from the
@@ -122,6 +146,10 @@ class MyAccountForm(FlaskForm):
     about you, which is exactly why the accounts screen is for administrators.
     Changing a password asks for the current one, so a screen left open on a
     shared machine cannot be used to take the account over.
+
+    It asks for the new password twice whatever AUTH_PASSWORD_CONFIRM says.
+    That setting adds a second box where a form would ask once, and never
+    takes one away from a form that already had it.
     """
 
     email = _email_field(_l("Email"))
@@ -132,31 +160,20 @@ class MyAccountForm(FlaskForm):
     )
     new_password = PasswordField(
         _l("New password"),
-        validators=[
-            Optional(),
-            Length(min=8, message=_l("At least 8 characters.")),
-        ],
+        validators=[Optional(), PasswordPolicy()],
         description=_l("Leave it blank to keep the one you have."),
     )
     confirm_password = PasswordField(
-        _l("Repeat the new password"), validators=[Optional()]
+        _l("Repeat the new password"),
+        validators=[PasswordPolicy(repeats="new_password")],
     )
     submit = SubmitField(_l("Save changes"))
 
     def validate(self, extra_validators=None):
-        if not super().validate(extra_validators):
-            return False
-        if not self.new_password.data:
-            return True
-        ok = True
-        if not self.current_password.data:
+        ok = super().validate(extra_validators)
+        if self.new_password.data and not self.current_password.data:
             self.current_password.errors.append(
                 _l("Type your current password to change it.")
-            )
-            ok = False
-        if self.confirm_password.data != self.new_password.data:
-            self.confirm_password.errors.append(
-                _l("The two passwords are not the same.")
             )
             ok = False
         return ok

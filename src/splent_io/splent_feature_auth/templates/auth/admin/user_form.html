@@ -55,6 +55,15 @@
             {% for error in form.password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
         </div>
         {% endif %}
+        {# Only when the product sets AUTH_PASSWORD_CONFIRM (the form drops
+           the field otherwise). #}
+        {% if form.confirm_password %}
+        <div class="col-md-6 mb-3">
+            {{ form.confirm_password.label(class="form-label fw-semibold") }}
+            {{ form.confirm_password(class="form-control", autocomplete="new-password") }}
+            {% for error in form.confirm_password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+        {% endif %}
         <div class="col-md-6 mb-3">
             <label class="form-label fw-semibold d-block">{{ _('Status') }}</label>
             <div class="form-check form-switch mt-2">
