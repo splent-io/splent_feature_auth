@@ -69,8 +69,12 @@ longer minimum keeps signing in.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `AUTH_PASSWORD_MIN_LENGTH` | 8 | The shortest password accepted. A value below 8 becomes 8, with a warning in the log |
+| `AUTH_PASSWORD_MIN_LENGTH` | 8 | The shortest password accepted, from 8 to 128. A value below 8 becomes 8 and one above 128 becomes 128, with a warning in the log |
 | `AUTH_PASSWORD_CONFIRM` | false | Whether a form that sets a password asks for it twice |
+
+No password longer than 128 characters (`MAX_LENGTH`) can be set, whatever
+the minimum. That leaves room for a passphrase or a password manager's
+output, and a form that sets a password never hashes a pasted megabyte.
 
 `AUTH_PASSWORD_CONFIRM` adds a second box where a form would ask once. My
 account always asks twice. The commands ask twice whenever they prompt.
@@ -90,7 +94,8 @@ The API lives in `splent_io.splent_feature_auth.passwords`.
 | `password_problem(password, confirmation=None)` | The translated reason a new password cannot be used, or `None`. A `confirmation` of `None` is not compared, and an empty one does not match |
 | `PasswordPolicy(repeats=None)` | WTForms validator built on `password_problem`. With `repeats`, it checks that this field repeats the one named |
 | `confirmation_required()` | Whether the product asks for a new password twice |
-| `min_length()` | The shortest password the product accepts, never below `MIN_LENGTH_FLOOR` (8) |
+| `min_length()` | The shortest password the product accepts, never below `MIN_LENGTH_FLOOR` (8) nor above `MAX_LENGTH` (128) |
+| `MAX_LENGTH` | The longest password accepted, 128 characters |
 
 A form that sets a password.
 

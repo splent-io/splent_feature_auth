@@ -5,6 +5,9 @@ current_app.config, and changing the shared product fixture would leak a
 longer minimum into every other test.
 """
 
+import logging
+from pathlib import Path
+
 import pytest
 from flask import Flask
 from flask_babel import Babel
@@ -12,14 +15,19 @@ from werkzeug.datastructures import MultiDict
 from wtforms import Form, PasswordField
 from wtforms.validators import DataRequired, Optional
 
+from splent_io.splent_feature_auth import config as config_module
+from splent_io.splent_feature_auth import passwords
 from splent_io.splent_feature_auth.config import inject_config
 from splent_io.splent_feature_auth.passwords import (
+    MAX_LENGTH,
     MIN_LENGTH_FLOOR,
     PasswordPolicy,
     confirmation_required,
     min_length,
     password_problem,
 )
+
+TRANSLATIONS = str(Path(passwords.__file__).parent / "translations")
 
 
 def _app(**config):
@@ -58,6 +66,31 @@ def test_a_missing_password_is_too_short():
     assert password_problem("") is not None
 
 
+def test_a_password_longer_than_the_maximum_is_refused():
+    assert MAX_LENGTH == 128
+    assert password_problem("a" * MAX_LENGTH) is None
+    problem = password_problem("a" * (MAX_LENGTH + 1))
+    assert problem is not None and "at most 128" in problem
+
+
+@pytest.mark.parametrize("configured", [129, 500, "1000"])
+def test_never_above_the_maximum(configured):
+    """A minimum above the longest password accepted would refuse every
+    password, so it is the maximum instead."""
+    with _app(AUTH_PASSWORD_MIN_LENGTH=configured).app_context():
+        assert min_length() == MAX_LENGTH
+        assert password_problem("a" * MAX_LENGTH) is None
+        assert password_problem("a" * (MAX_LENGTH - 1)) is not None
+
+
+def test_the_maximum_is_told_in_the_products_language():
+    app = Flask(__name__)
+    Babel(app, default_locale="es", default_translation_directories=TRANSLATIONS)
+    with app.app_context():
+        problem = password_problem("a" * (MAX_LENGTH + 1))
+    assert problem == "La contraseña puede tener como máximo 128 caracteres."
+
+
 # ── The second copy ──────────────────────────────────────────────────────────
 
 
@@ -81,6 +114,8 @@ def test_the_same_confirmation_is_accepted():
 
 def test_the_length_is_reported_before_the_mismatch():
     assert password_problem("short", "other") == password_problem("short")
+    too_long = "a" * (MAX_LENGTH + 1)
+    assert password_problem(too_long, "other") == password_problem(too_long)
 
 
 def test_asking_twice_is_off_unless_the_product_turns_it_on():
@@ -112,6 +147,13 @@ def _form(cls, **data):
 
 def test_validator_refuses_a_short_password_under_its_own_box():
     form = _form(_SetPassword, password="short", confirm="short")
+    assert form.password.errors
+    assert not form.confirm.errors
+
+
+def test_validator_refuses_a_too_long_password_under_its_own_box():
+    too_long = "a" * (MAX_LENGTH + 1)
+    form = _form(_SetPassword, password=too_long, confirm=too_long)
     assert form.password.errors
     assert not form.confirm.errors
 
@@ -174,6 +216,24 @@ def test_settings_read_from_the_environment(env):
 def test_a_minimum_below_the_floor_or_unreadable_becomes_the_floor(env, value):
     env.setenv("AUTH_PASSWORD_MIN_LENGTH", value)
     assert _injected()["AUTH_PASSWORD_MIN_LENGTH"] == 8
+
+
+@pytest.mark.parametrize("value", ["129", "500"])
+def test_a_minimum_above_the_maximum_becomes_the_maximum_with_a_warning(
+    env, caplog, value
+):
+    env.setenv("AUTH_PASSWORD_MIN_LENGTH", value)
+    with caplog.at_level(logging.WARNING, logger=config_module.__name__):
+        assert _injected()["AUTH_PASSWORD_MIN_LENGTH"] == MAX_LENGTH
+    [warning] = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert value in warning.getMessage() and "128" in warning.getMessage()
+
+
+def test_a_minimum_of_the_maximum_is_kept_without_a_warning(env, caplog):
+    env.setenv("AUTH_PASSWORD_MIN_LENGTH", str(MAX_LENGTH))
+    with caplog.at_level(logging.WARNING, logger=config_module.__name__):
+        assert _injected()["AUTH_PASSWORD_MIN_LENGTH"] == MAX_LENGTH
+    assert not [r for r in caplog.records if r.levelno == logging.WARNING]
 
 
 @pytest.mark.parametrize("value", ["false", "0", "no", "", "maybe"])

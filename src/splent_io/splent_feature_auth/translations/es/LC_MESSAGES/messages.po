@@ -303,3 +303,8 @@ msgstr "La contraseña necesita al menos %(count)d caracteres."
 #: src/splent_io/splent_feature_auth/forms.py
 msgid "Repeat the password"
 msgstr "Repite la contraseña"
+
+#: src/splent_io/splent_feature_auth/passwords.py
+#, python-format
+msgid "The password can have at most %(count)d characters."
+msgstr "La contraseña puede tener como máximo %(count)d caracteres."

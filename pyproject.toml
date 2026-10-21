@@ -116,13 +116,15 @@ AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS = 50
 AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS = 200
 # The window the three budgets are counted over, in seconds.
 AUTH_LOGIN_WINDOW_SECONDS = 900
-# The password policy. The accounts screen, My account, the create-user and
-# set-password commands and any other feature that sets a password (sign-up,
-# a reset link) all apply it.
-# The shortest password accepted. Never below 8, which is what a lower value
-# becomes. It applies when a password is set, never at login, so an account
-# whose password is shorter keeps signing in with it.
+# The password policy (passwords.py). The accounts screen, My account and
+# the create-user and set-password commands apply it, and so does another
+# feature's form (a sign-up, a reset link) that sets passwords through it.
+# The shortest password accepted, from 8 to 128. A lower value becomes 8 and
+# a higher one 128, with a warning in the log, and no password longer than
+# 128 characters can be set. It applies when a password is set, never at
+# login, so an account whose password is shorter keeps signing in with it.
 AUTH_PASSWORD_MIN_LENGTH = 8
-# Whether a form that sets a password asks for it twice. It adds the second
-# box where a form would ask once, and My account always asks twice.
+# Whether the forms that follow the policy ask for a new password twice. It
+# adds the second box where such a form would ask once, and My account always
+# asks twice.
 AUTH_PASSWORD_CONFIRM = false

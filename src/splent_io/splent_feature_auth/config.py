@@ -10,7 +10,7 @@ To regenerate from source code: splent feature:inject-config splent_feature_auth
 import logging
 import os
 
-from splent_io.splent_feature_auth.passwords import MIN_LENGTH_FLOOR
+from splent_io.splent_feature_auth.passwords import MAX_LENGTH, MIN_LENGTH_FLOOR
 
 logger = logging.getLogger(__name__)
 
@@ -65,8 +65,8 @@ def inject_config(app):
                 os.getenv("AUTH_LOGIN_WINDOW_SECONDS"), 900
             ),
             # The password policy (see passwords.py). The shortest password
-            # any form or command accepts when one is set, never below the
-            # floor.
+            # any form or command accepts when one is set, between the floor
+            # and the longest password accepted.
             "AUTH_PASSWORD_MIN_LENGTH": _password_min_length(
                 os.getenv("AUTH_PASSWORD_MIN_LENGTH")
             ),
@@ -79,10 +79,11 @@ def inject_config(app):
 
 
 def _password_min_length(value) -> int:
-    """The configured minimum, raised to the floor when it is below it.
+    """The configured minimum, brought between the floor and MAX_LENGTH.
 
-    A product asking for less than the floor is told so in the log rather
-    than refused at startup, and gets the floor.
+    A product asking for less than the floor, or for more than the longest
+    password accepted (no password could then be set), is told so in the
+    log rather than refused at startup, and gets the floor or MAX_LENGTH.
     """
     length = _whole(value, MIN_LENGTH_FLOOR)
     if length < MIN_LENGTH_FLOOR:
@@ -94,6 +95,15 @@ def _password_min_length(value) -> int:
             MIN_LENGTH_FLOOR,
         )
         return MIN_LENGTH_FLOOR
+    if length > MAX_LENGTH:
+        logger.warning(
+            "AUTH_PASSWORD_MIN_LENGTH=%s is above %s, the longest password "
+            "auth accepts; using %s.",
+            length,
+            MAX_LENGTH,
+            MAX_LENGTH,
+        )
+        return MAX_LENGTH
     return length
 
 

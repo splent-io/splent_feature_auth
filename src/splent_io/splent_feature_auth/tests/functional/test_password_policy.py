@@ -107,6 +107,30 @@ def test_the_accounts_screen_accepts_the_product_minimum(
     assert _user(test_app, "new@example.com").check_password("a" * LONGER)
 
 
+def test_the_accounts_screen_refuses_a_password_longer_than_the_maximum(
+    admin_client, test_app, in_english
+):
+    response = _create(admin_client, "a" * 129)
+
+    assert _user(test_app, "new@example.com") is None
+    assert "at most 128 characters" in response.get_data(as_text=True)
+
+
+def test_my_account_refuses_a_password_longer_than_the_maximum(reader_client, test_app):
+    too_long = "a" * 129
+    reader_client.post(
+        "/account",
+        data={
+            "email": "reader@example.com",
+            "current_password": "original12",
+            "new_password": too_long,
+            "confirm_password": too_long,
+        },
+    )
+
+    assert _user(test_app, "reader@example.com").check_password("original12")
+
+
 def test_a_new_password_set_by_an_administrator_follows_the_minimum(
     admin_client, test_app, longer_passwords
 ):

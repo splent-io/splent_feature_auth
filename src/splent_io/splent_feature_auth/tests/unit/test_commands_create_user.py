@@ -191,6 +191,29 @@ def test_set_password_refuses_a_short_password():
     assert "at least 8 characters" in result.output
 
 
+def test_create_user_refuses_a_password_longer_than_the_maximum():
+    service = _service()
+    with patch(SERVICE, return_value=service):
+        result = CliRunner().invoke(
+            create_user, ["a@example.com", "--password", "a" * 129]
+        )
+    assert result.exit_code == 1
+    assert "at most 128 characters" in result.output
+    service.create_account.assert_not_called()
+
+
+def test_set_password_refuses_a_password_longer_than_the_maximum():
+    from splent_io.splent_feature_auth.commands import set_password
+
+    with patch("splent_io.splent_feature_auth.commands.User") as user_model:
+        result = CliRunner().invoke(
+            set_password, ["a@example.com", "--password", "a" * 129]
+        )
+    assert result.exit_code == 1
+    assert "at most 128 characters" in result.output
+    user_model.query.filter_by.assert_not_called()
+
+
 # ── The product's policy, worded for the terminal ────────────────────────────
 #
 # The commands apply passwords.py, the same policy as the pages, so a product
