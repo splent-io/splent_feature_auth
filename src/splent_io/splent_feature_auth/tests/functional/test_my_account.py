@@ -128,7 +128,10 @@ def test_nobody_promotes_themselves_here(test_client, test_app):
     assert client.get("/admin/users").status_code == 403
 
 
-def test_the_email_can_be_corrected_but_not_taken(test_client, test_app):
+def test_the_email_can_be_corrected_but_not_taken(test_client, test_app, monkeypatch):
+    """Where nothing confirms addresses the new one applies at once, with
+    the current password (test_address_change.py covers the rest)."""
+    monkeypatch.delitem(test_app.splent_services, "ConfirmemailService", raising=False)
     with test_app.app_context():
         db.session.add(
             User(email="taken@example.com", password="whatever12", role="user")
@@ -136,10 +139,16 @@ def test_the_email_can_be_corrected_but_not_taken(test_client, test_app):
         db.session.commit()
     client = _sign_in(test_client, test_app, "reader@example.com")
 
-    client.post("/account", data={"email": "taken@example.com"})
+    client.post(
+        "/account",
+        data={"email": "taken@example.com", "current_password": "original12"},
+    )
     assert _user(test_app, "reader@example.com") is not None
 
-    client.post("/account", data={"email": "corrected@example.com"})
+    client.post(
+        "/account",
+        data={"email": "corrected@example.com", "current_password": "original12"},
+    )
     assert _user(test_app, "corrected@example.com") is not None
 
 

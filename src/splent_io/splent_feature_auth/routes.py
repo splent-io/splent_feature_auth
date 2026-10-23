@@ -294,6 +294,7 @@ def admin_users():
         users=authentication_service.list_accounts(),
         panel_url=_panel_url(),
         confirm_form=ConfirmForm(),
+        confirms_addresses=email_confirmation_installed(),
     )
 
 
@@ -435,15 +436,25 @@ def my_account():
         else:
             if user.session_version != version:
                 _stay_signed_in(user)
-            flash(
-                _(
-                    "Your password was changed. Every other session of your "
-                    "account was closed."
+            if form.new_password.data:
+                flash(
+                    _(
+                        "Your password was changed. Every other session of "
+                        "your account was closed."
+                    ),
+                    "success",
                 )
-                if form.new_password.data
-                else _("Your account was updated."),
-                "success",
-            )
+            if user.pending_email and user.pending_email == form.email.data.strip():
+                flash(
+                    _(
+                        "We sent a link to %(email)s. Your account keeps its "
+                        "address until you follow it.",
+                        email=user.pending_email,
+                    ),
+                    "info",
+                )
+            elif not form.new_password.data:
+                flash(_("Your account was updated."), "success")
             return redirect(url_for("auth.my_account"))
     return render_template(
         "auth/my_account.html",
@@ -451,6 +462,7 @@ def my_account():
         user=user,
         panel_url=_panel_url(),
         confirm_form=ConfirmForm(),
+        confirms_addresses=email_confirmation_installed(),
     )
 
 

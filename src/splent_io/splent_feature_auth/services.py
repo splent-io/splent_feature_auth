@@ -14,6 +14,7 @@ from splent_io.splent_feature_auth.models import (
 )
 from splent_io.splent_feature_auth.repositories import UserRepository
 from splent_io.splent_feature_auth.tokens import (
+    EMAIL_CHANGE,
     EMAIL_CONFIRM,
     PASSWORD_RESET,
     OneTimeTokenService,
@@ -47,7 +48,10 @@ from splent_framework.services.service_locator import (
 # The feature confirms through confirm_email_with_token, which marks the
 # address and never switches an account on, and may offer
 # send_confirmation(user, wait=True), which the login calls to mail a new link
-# when the right password meets an account still waiting for one.
+# when the right password meets an account still waiting for one. It moves an
+# account to a new address through send_email_change(user, old_email), which
+# My account calls once the new address waits in pending_email, and
+# confirm_email_change_with_token, which applies it.
 
 
 def email_confirmation_installed(app=None) -> bool:
@@ -266,27 +270,120 @@ class AuthenticationService(BaseService):
     ) -> User:
         """What a person may change about their own account.
 
-        Never the role and never the active flag: an account cannot promote
-        itself. A new password costs the current one, so a session left open
-        on a shared machine cannot be turned into a permanent one.
+        Never the role and never the switch: an account cannot promote
+        itself. A new password and a new address both cost the current
+        password, so a session left open on a shared machine cannot be
+        turned into a permanent hold on the account.
+
+        A new address is not applied here when the product confirms
+        addresses: it waits in ``pending_email``, the confirmation feature
+        mails a link to it and a notice to the address the account has
+        (send_email_change), and confirm_email_change_with_token applies it.
+        The account keeps signing in with its address meanwhile. Where
+        nothing confirms addresses the new one applies at once, unverified,
+        and ends the account's sessions. An address that only differs in
+        case or width is the same address, and is just stored as typed.
         """
         email = (email or "").strip()
         if not email:
             raise ValueError("Email is required.")
-        if email != user.email and not self.is_email_available(email):
+        moving = canonical_email(email) != user.email_canonical
+        if moving and not self.is_email_available(email):
             raise ValueError("That email already has an account.")
-        if new_password:
-            if not user.check_password(current_password or ""):
-                raise ValueError("The current password is not right.")
+        if (new_password or moving) and not user.check_password(current_password or ""):
+            raise ValueError("The current password is not right.")
+        old_email = user.email
+        confirm = moving and email_confirmation_installed()
         try:
-            user.email = email
+            if confirm:
+                user.pending_email = email
+            elif moving:
+                user.email = email
+                user.pending_email = None
+                user.email_verified_at = None
+                user.revoke_sessions()
+            else:
+                user.email = email
             if new_password:
                 user.set_password(new_password)
                 self.tokens.revoke(user.id, PASSWORD_RESET)
             self.repository.session.commit()
-            return user
         except Exception:
             self.repository.session.rollback()
+            raise
+        if confirm:
+            self._mail_email_change(user, old_email)
+        return user
+
+    def _mail_email_change(self, user: User, old_email: str | None) -> bool:
+        """Ask the confirmation feature to mail the link that applies the
+        pending address, and the notice to the old one. Logged, never
+        raised: the change waits either way, and asking again resends."""
+        try:
+            service = get_service_class(current_app, EMAIL_CONFIRMATION_SERVICE)
+            send = getattr(service, "send_email_change", None)
+            if send is None:
+                current_app.logger.warning(
+                    "auth: %s cannot mail an address change",
+                    EMAIL_CONFIRMATION_SERVICE,
+                )
+                return False
+            return bool(send(service(), user, old_email))
+        except Exception:
+            current_app.logger.exception("auth: could not mail the address change")
+            return False
+
+    def confirm_email_change_with_token(self, raw: str):
+        """Move the account to the address an address change link went to.
+
+        In one transaction: the token is spent, the address applied and
+        marked confirmed, every session of the account ended, and the reset
+        and confirmation links mailed to the old address spent. Returns
+        ``(user, old_email)``, or None with nothing applied when the link is
+        unknown, used or expired, a newer change replaced it, the account is
+        switched off, or another account took the address meanwhile (the
+        change is then dropped).
+        """
+        session = self.repository.session
+        try:
+            token = self.tokens.redeem(raw, EMAIL_CHANGE)
+            user = session.get(User, token.user_id) if token is not None else None
+            new = user.pending_email if user is not None else None
+            if (
+                user is None
+                or user.is_disabled
+                or not new
+                or canonical_email(new) != canonical_email(token.target)
+            ):
+                session.rollback()
+                return None
+            taken = (
+                session.query(User.id)
+                .filter(
+                    User.id != user.id,
+                    (User.email_canonical == canonical_email(new))
+                    | (User.email == new),
+                )
+                .first()
+            )
+            if taken is not None:
+                user.pending_email = None
+                session.commit()
+                return None
+            old = user.email
+            user.email = new
+            user.pending_email = None
+            user.email_verified_at = utcnow()
+            user.revoke_sessions()
+            self.tokens.revoke(user.id, PASSWORD_RESET)
+            self.tokens.revoke(user.id, EMAIL_CONFIRM)
+            session.commit()
+            return user, old
+        except IntegrityError:
+            session.rollback()
+            return None
+        except Exception:
+            session.rollback()
             raise
 
     def revoke_sessions(self, user: User) -> None:

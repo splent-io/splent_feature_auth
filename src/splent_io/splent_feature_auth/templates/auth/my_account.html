@@ -32,7 +32,12 @@
             {{ form.email.label(class="form-label fw-semibold") }}
             {{ form.email(class="form-control", autocomplete="username") }}
             {% for error in form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-            <div class="form-text">{{ _('The address you sign in with.') }}</div>
+            <div class="form-text">{% if confirms_addresses %}{{ _('The address you sign in with. A new one needs your current password, and applies when you follow the link we mail to it.') }}{% else %}{{ _('The address you sign in with. A new one needs your current password.') }}{% endif %}</div>
+            {% if user.pending_email %}
+            <div class="alert alert-info mt-2 mb-0" role="status" data-pending-email>
+                {{ _('Waiting for %(email)s to be confirmed. Follow the link we mailed to it.', email=user.pending_email) }}
+            </div>
+            {% endif %}
         </div>
     </div>
 

@@ -215,6 +215,19 @@ where nothing could confirm it. `AUTH_MIGRATION_INACTIVE_ACCOUNTS`
 the table when two accounts would share a canonical address, naming them.
 The downgrade puts `active` back from the two columns.
 
+## A new address
+
+My account asks for the current password to set a new address, as it does
+for a new password. Where the product confirms addresses the new one waits
+in `pending_email`: auth calls the confirmation feature's
+`send_email_change(user, old_email)`, which mails a link to the new address
+and a notice to the old one, and the account keeps signing in with its
+address until `confirm_email_change_with_token` applies it (confirmed, every
+session ended, the links mailed to the old address spent). Where nothing
+confirms addresses the new one applies at once, unverified, and ends the
+other sessions. An address that only differs in case or width is the same
+address and is just stored as typed.
+
 ## Sessions
 
 Every session and "Remember me" cookie carries the account's

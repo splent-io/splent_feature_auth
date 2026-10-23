@@ -352,6 +352,33 @@ msgstr ""
 msgid "Sign out everywhere else"
 msgstr "Cerrar la sesión en todos los demás sitios"
 
+msgid "Needed to set a new password or a new address."
+msgstr "Necesaria para poner una contraseña o una dirección nuevas."
+
+#, python-format
+msgid ""
+"We sent a link to %(email)s. Your account keeps its address until you follow"
+" it."
+msgstr ""
+"Hemos enviado un enlace a %(email)s. Tu cuenta conserva su dirección hasta "
+"que lo sigas."
+
+msgid ""
+"The address you sign in with. A new one needs your current password, and "
+"applies when you follow the link we mail to it."
+msgstr ""
+"La dirección con la que inicias sesión. Para poner otra necesitas tu "
+"contraseña actual, y se aplica cuando sigues el enlace que le enviamos."
+
+msgid "The address you sign in with. A new one needs your current password."
+msgstr ""
+"La dirección con la que inicias sesión. Para poner otra necesitas tu "
+"contraseña actual."
+
+#, python-format
+msgid "Waiting for %(email)s to be confirmed. Follow the link we mailed to it."
+msgstr "Pendiente de confirmar %(email)s. Sigue el enlace que le hemos enviado."
+
 #~ msgid "Email %(email)s is already in use"
 #~ msgstr "El email %(email)s ya esta en uso"
 

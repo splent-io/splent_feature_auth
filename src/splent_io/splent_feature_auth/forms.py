@@ -145,8 +145,9 @@ class MyAccountForm(FlaskForm):
 
     Not the role and not the active flag: those are somebody else's decision
     about you, which is exactly why the accounts screen is for administrators.
-    Changing a password asks for the current one, so a screen left open on a
-    shared machine cannot be used to take the account over.
+    Changing the password or the address asks for the current password, so a
+    screen left open on a shared machine cannot be used to take the account
+    over (the service checks it for the address, which only it can compare).
 
     It asks for the new password twice whatever AUTH_PASSWORD_CONFIRM says.
     That setting adds a second box where a form would ask once, and never
@@ -157,7 +158,7 @@ class MyAccountForm(FlaskForm):
     current_password = PasswordField(
         _l("Current password"),
         validators=[Optional()],
-        description=_l("Only needed to set a new password."),
+        description=_l("Needed to set a new password or a new address."),
     )
     new_password = PasswordField(
         _l("New password"),
