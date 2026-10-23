@@ -15,9 +15,10 @@ dependencies = [
     # models.py stores UTC timestamps with pytz.
     "pytz>=2024.1",
     # role_required lives in the framework, so an older one breaks this
-    # feature at import time rather than at first use. The login page calls
-    # render_template_hooks, which the framework has had since 1.15.0.
-    "splent_framework>=1.15.0",
+    # feature at import time rather than at first use. The menu registry
+    # the entries go into and shell(), which the pages extend, came in
+    # 1.20.0.
+    "splent_framework>=1.20.0",
 ]
 
 [tool.setuptools]

@@ -59,6 +59,39 @@ register_template_hook("auth.login.error_hint", password_hint)
 A hint that depends on the address tells whoever types it whether an account
 exists there. A feature that adds one should let the product turn it off.
 
+## Menus and shells
+
+The feature declares its entries in the framework's menu registry, and an
+application shell that draws `menu_sections()` and `user_menu_sections()`
+shows them.
+
+| Key | Menu | Section | Order | Opens | Shown to |
+|---|---|---|---|---|---|
+| `login` | Sidebar | `anonymous` | 10 | `auth.login` | Visitors who are not signed in |
+| `auth_users` | Sidebar | `admin` | 20 | `auth.admin_users` | The roles the accounts screen asks for, administrators |
+| `auth_my_account` | Sidebar | `account` | 50 | `auth.my_account` | Every signed-in account |
+| `logout` | Sidebar | `account` | 900 | `auth.logout` | Every signed-in account |
+| `user_login` | User menu | `anonymous` | 10 | `auth.login` | Visitors who are not signed in |
+| `user_logout` | User menu | `account` | 900 | `auth.logout` | Every signed-in account |
+
+A product hides or reorders them by key, without overriding a template.
+
+```toml
+[tool.splent.layout.menu]
+hide = ["auth_my_account"]
+```
+
+The sidebar and navbar hooks (`layout.anonymous_sidebar`,
+`layout.authenticated_sidebar`, `layout.navbar.anonymous` and
+`layout.navbar.authenticated`) still draw the same entries for one minor,
+for the shells that draw those slots. A shell draws the registry or those
+slots, never both, or every entry shows twice. The next minor drops the
+hooks.
+
+The login page extends `shell('login')`, which is `AUTH_LOGIN_LAYOUT` when
+the product names one and the application shell otherwise. My account and
+the accounts screen extend `shell('app')`, so they follow `SPLENT_SHELL_APP`.
+
 ## Password policy
 
 One rule for every place that sets a password. The accounts screen, My

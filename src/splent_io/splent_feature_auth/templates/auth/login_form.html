@@ -7,12 +7,14 @@
 
    AUTH_LOGIN_LAYOUT names the template to extend, so a product with a
    public shell puts its front door in it and a product that is only a back
-   office changes nothing.
+   office changes nothing. shell('login') reads it, and without it the page
+   renders in the application shell, shell('app'), wherever the product
+   points that (SPLENT_SHELL_APP).
 
    The widget classes are Bootstrap's names on purpose: the admin shell
    ships Bootstrap and styles them natively, and the public theme styles
    the same names itself, so one markup serves both shells. #}
-{% extends config.AUTH_LOGIN_LAYOUT or "base_template.html" %}
+{% extends shell('login') %}
 
 {% block title %}{{ _('Log in') }}{% if site is defined %} · {{ site.name }}{% endif %}{% endblock %}
 

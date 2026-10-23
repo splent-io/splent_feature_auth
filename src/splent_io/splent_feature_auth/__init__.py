@@ -1,6 +1,11 @@
 from splent_framework.blueprints.base_blueprint import create_blueprint
+from splent_framework.nav.menu_registry import (
+    register_menu_item,
+    register_user_menu_item,
+)
 from splent_framework.services.service_locator import register_service
 from flask_babel import gettext
+from flask_babel import lazy_gettext as _l
 from flask_login import LoginManager
 
 from splent_io.splent_feature_auth.services import AuthenticationService
@@ -81,6 +86,75 @@ def init_feature(app):
         return user if user is not None and user.active else None
 
     app.login_manager = login_manager
+
+    _register_menus()
+
+
+def _register_menus():
+    """auth's entries in the application shell's sidebar and user menu.
+
+    A shell that draws the menu registry shows them. The sidebar and navbar
+    hooks in hooks.py stay for one minor, for the shells that still draw
+    those slots, and a shell draws one or the other, never both, or every
+    entry shows twice. The next minor drops the hooks.
+
+    The keys are what a product hides and orders by in
+    [tool.splent.layout.menu], which applies to both menus, so the user
+    menu's carry the user_ prefix.
+    """
+    register_menu_item(
+        "login",
+        _l("Log in"),
+        endpoint="auth.login",
+        icon="log-in",
+        section="anonymous",
+        order=10,
+    )
+    register_menu_item(
+        "auth_my_account",
+        _l("My account"),
+        endpoint="auth.my_account",
+        icon="user",
+        section="account",
+        order=50,
+    )
+    register_menu_item(
+        "logout",
+        _l("Log out"),
+        endpoint="auth.logout",
+        icon="log-out",
+        section="account",
+        order=900,
+    )
+    # No roles: the entry takes the ones role_required asks for on the
+    # accounts screen, so only administrators see it. The prefix keeps it
+    # current on the new, edit and delete screens too.
+    register_menu_item(
+        "auth_users",
+        _l("Users"),
+        endpoint="auth.admin_users",
+        icon="users",
+        section="admin",
+        order=20,
+        match="auth.admin_users",
+    )
+
+    register_user_menu_item(
+        "user_login",
+        _l("Log in"),
+        endpoint="auth.login",
+        icon="log-in",
+        section="anonymous",
+        order=10,
+    )
+    register_user_menu_item(
+        "user_logout",
+        _l("Log out"),
+        endpoint="auth.logout",
+        icon="log-out",
+        section="account",
+        order=900,
+    )
 
 
 def inject_context_vars(app):
