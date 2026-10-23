@@ -209,3 +209,46 @@ def test_the_table_has_the_indexes_the_lookups_use(test_app):
         "user_id",
         "purpose",
     ]
+
+
+# ── A confirmation link, spent with the address it confirms ─────────────────
+
+
+def _unverified(user_id):
+    user = db.session.get(User, user_id)
+    user.email_verified_at = None
+    db.session.commit()
+    return user
+
+
+def test_a_confirmation_link_confirms_the_address_and_ends_the_sessions(ada):
+    user = _unverified(ada.id)
+    before = user.session_version
+    raw = OneTimeTokenService().issue(user, EMAIL_CONFIRM, 3600, target=user.email)
+
+    confirmed = AuthenticationService().confirm_email_with_token(raw)
+
+    assert confirmed.email_verified_at is not None
+    assert confirmed.session_version == before + 1
+    assert AuthenticationService().confirm_email_with_token(raw) is None
+
+
+def test_a_confirmation_link_never_switches_an_account_on(ada):
+    user = _unverified(ada.id)
+    user.disable()
+    db.session.commit()
+    raw = OneTimeTokenService().issue(user, EMAIL_CONFIRM, 3600, target=user.email)
+
+    confirmed = AuthenticationService().confirm_email_with_token(raw)
+
+    assert confirmed.email_verified_at is not None
+    assert confirmed.disabled_at is not None
+    assert confirmed.active is False
+
+
+def test_a_reset_link_is_not_a_confirmation_link(ada):
+    user = _unverified(ada.id)
+    raw = OneTimeTokenService().issue(user, PASSWORD_RESET, 3600, target=user.email)
+
+    assert AuthenticationService().confirm_email_with_token(raw) is None
+    assert db.session.get(User, ada.id).email_verified_at is None

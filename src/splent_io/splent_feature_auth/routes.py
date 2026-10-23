@@ -172,6 +172,12 @@ def login():
             form.email.data, form.password.data
         )
         if closed == "unverified" and email_confirmation_installed():
+            # The right password proves who is asking, so a new link goes
+            # out (the confirmation feature decides how often): the old one
+            # may have expired, or never arrived.
+            authentication_service.send_confirmation_again(
+                authentication_service.find_by_email(form.email.data)
+            )
             error = _(
                 "This account is not active yet. Follow the link in the "
                 "confirmation email we sent you."

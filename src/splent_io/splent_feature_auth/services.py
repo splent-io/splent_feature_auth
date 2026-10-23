@@ -13,11 +13,18 @@ from splent_io.splent_feature_auth.models import (
     utcnow,
 )
 from splent_io.splent_feature_auth.repositories import UserRepository
-from splent_io.splent_feature_auth.tokens import PASSWORD_RESET, OneTimeTokenService
+from splent_io.splent_feature_auth.tokens import (
+    EMAIL_CONFIRM,
+    PASSWORD_RESET,
+    OneTimeTokenService,
+)
 from splent_io.splent_feature_auth.signals import user_registered
 from splent_framework.configuration.configuration import uploads_folder_name
 from splent_framework.services.BaseService import BaseService
-from splent_framework.services.service_locator import get_all_services
+from splent_framework.services.service_locator import (
+    get_all_services,
+    get_service_class,
+)
 
 
 # ── E-mail confirmation, as a plug-in step ───────────────────────────────────
@@ -36,6 +43,11 @@ from splent_framework.services.service_locator import get_all_services
 # AUTH_REQUIRE_VERIFIED_EMAIL an unverified account signs in
 # (models.email_verification_required). EMAIL_CONFIRMATION_SERVICE is defined
 # in models and imported above, so it is still importable from here.
+#
+# The feature confirms through confirm_email_with_token, which marks the
+# address and never switches an account on, and may offer
+# send_confirmation(user, wait=True), which the login calls to mail a new link
+# when the right password meets an account still waiting for one.
 
 
 def email_confirmation_installed(app=None) -> bool:
@@ -331,6 +343,51 @@ class AuthenticationService(BaseService):
         except Exception:
             session.rollback()
             raise
+
+    def confirm_email_with_token(self, raw: str) -> User | None:
+        """Mark the address a confirmation link went to as the owner's,
+        spending the link.
+
+        In one transaction: the token is spent, the address marked confirmed
+        and every session of the account ended, since whoever was signed in
+        before had not proved the address (an account opened with someone
+        else's address is the case this closes). The account is never
+        switched on: one an administrator switched off stays off. Nobody is
+        signed in. None, with nothing changed, when the link is unknown,
+        used, expired, or went to an address the account no longer has.
+        """
+        session = self.repository.session
+        try:
+            user = self.account_of_token(self.tokens.redeem(raw, EMAIL_CONFIRM))
+            if user is None:
+                session.rollback()
+                return None
+            if not user.is_email_verified:
+                user.mark_email_verified()
+                user.revoke_sessions()
+            session.commit()
+            return user
+        except Exception:
+            session.rollback()
+            raise
+
+    def send_confirmation_again(self, user: User) -> bool:
+        """Ask the confirmation feature for a new link for ``user``, when it
+        offers one (send_confirmation) and the account waits for it. It
+        decides how often; a failure is logged, never raised, since this runs
+        on the login page."""
+        try:
+            service = get_service_class(current_app, EMAIL_CONFIRMATION_SERVICE)
+        except KeyError:
+            return False
+        send = getattr(service, "send_confirmation", None)
+        if send is None:
+            return False
+        try:
+            return bool(send(service(), user, wait=True))
+        except Exception:
+            current_app.logger.exception("auth: could not ask for a new confirmation")
+            return False
 
     def delete_account(self, user: User) -> None:
         """Remove an account for good.
