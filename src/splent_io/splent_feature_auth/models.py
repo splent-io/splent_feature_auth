@@ -299,3 +299,42 @@ class ThrottleFailure(db.Model):
     id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), primary_key=True)
     bucket = db.Column(db.String(64), nullable=False)
     expires_at = db.Column(db.BigInteger, nullable=False)
+
+
+class AuthToken(db.Model):
+    """A link mailed to an account, good for one use (see tokens.py).
+
+    Only the SHA-256 of the token is kept, so a copy of the table opens
+    nothing. ``purpose`` says what the link does (a password reset, an
+    address confirmation, an address change), and a token is only ever
+    redeemed for its own purpose. ``target`` is the address the link was
+    mailed to, so a link stops working when the account's address changes
+    under it. ``used_at`` is set once, by the redemption that wins.
+    """
+
+    __tablename__ = "auth_token"
+    __table_args__ = (
+        db.Index("uq_auth_token_hash", "token_hash", unique=True),
+        db.Index("ix_auth_token_user_purpose", "user_id", "purpose"),
+        db.Index("ix_auth_token_expires", "expires_at"),
+    )
+
+    id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), primary_key=True)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id", ondelete="CASCADE", name="fk_auth_token_user_id_user"),
+        nullable=False,
+    )
+    purpose = db.Column(db.String(32), nullable=False)
+    token_hash = db.Column(db.String(64), nullable=False)
+    target = db.Column(db.String(256), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    used_at = db.Column(db.DateTime, nullable=True)
+
+    @property
+    def is_used(self) -> bool:
+        return self.used_at is not None
+
+    def is_expired(self, now: datetime | None = None) -> bool:
+        return self.expires_at <= (now or utcnow())

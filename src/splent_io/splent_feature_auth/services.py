@@ -8,10 +8,12 @@ from sqlalchemy.exc import IntegrityError
 from splent_io.splent_feature_auth.models import (
     EMAIL_CONFIRMATION_SERVICE,
     User,
+    canonical_email,
     email_verification_required,
     utcnow,
 )
 from splent_io.splent_feature_auth.repositories import UserRepository
+from splent_io.splent_feature_auth.tokens import PASSWORD_RESET, OneTimeTokenService
 from splent_io.splent_feature_auth.signals import user_registered
 from splent_framework.configuration.configuration import uploads_folder_name
 from splent_framework.services.BaseService import BaseService
@@ -235,6 +237,7 @@ class AuthenticationService(BaseService):
                 user.revoke_sessions()
             if password:
                 user.set_password(password)
+                self.tokens.revoke(user.id, PASSWORD_RESET)
             self.repository.session.commit()
             return user
         except Exception:
@@ -267,10 +270,57 @@ class AuthenticationService(BaseService):
             user.email = email
             if new_password:
                 user.set_password(new_password)
+                self.tokens.revoke(user.id, PASSWORD_RESET)
             self.repository.session.commit()
             return user
         except Exception:
             self.repository.session.rollback()
+            raise
+
+    # ── Links mailed to the account (tokens.py) ──────────────────────────
+
+    @property
+    def tokens(self) -> OneTimeTokenService:
+        return OneTimeTokenService(self.repository.session)
+
+    def account_of_token(self, token) -> User | None:
+        """The account a token was issued to, while it still has the address
+        the link was mailed to. A link mailed to an address the account no
+        longer has opens nothing."""
+        if token is None:
+            return None
+        user = self.repository.session.get(User, token.user_id)
+        if user is None:
+            return None
+        if token.target is not None and (
+            canonical_email(token.target) != user.email_canonical
+        ):
+            return None
+        return user
+
+    def reset_password_with_token(self, raw: str, password: str) -> User | None:
+        """Set the password a reset link asks for, spending the link.
+
+        In one transaction: the token is spent (tokens.redeem, which also
+        spends the account's other reset links), the password is set, which
+        ends the account's sessions, and the address is marked verified,
+        since the link reached it. None, with nothing changed, when the link
+        is unknown, used, expired, mailed to an address the account no
+        longer has, or the account is switched off. The caller checks the
+        password against the policy first.
+        """
+        session = self.repository.session
+        try:
+            user = self.account_of_token(self.tokens.redeem(raw, PASSWORD_RESET))
+            if user is None or user.is_disabled:
+                session.rollback()
+                return None
+            user.set_password(password)
+            user.mark_email_verified()
+            session.commit()
+            return user
+        except Exception:
+            session.rollback()
             raise
 
     def delete_account(self, user: User) -> None:

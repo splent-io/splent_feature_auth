@@ -215,6 +215,30 @@ where nothing could confirm it. `AUTH_MIGRATION_INACTIVE_ACCOUNTS`
 the table when two accounts would share a canonical address, naming them.
 The downgrade puts `active` back from the two columns.
 
+## One-time links
+
+`tokens.OneTimeTokenService` (also registered as `OneTimeTokenService`)
+issues the links other features mail: reset, confirmemail. A token is 32
+random bytes; the table `auth_token` keeps its SHA-256, the account, its
+purpose (`password-reset`, `email-confirm`, `email-change`), the address it
+was mailed to, its expiry and when it was used.
+
+- `issue(user, purpose, max_age, target=None)` returns the token for the
+  link.
+- `lookup(token, purpose)` returns the stored row, used or expired or not,
+  so a page can say which.
+- `redeem(token, purpose)` spends it with one `UPDATE ... WHERE used_at IS
+  NULL AND expires_at > now`, and spends the account's other tokens for the
+  same purpose. It does not commit: the caller makes the change the link
+  stands for in the same transaction, so two requests with the same link
+  change one thing once.
+- Every `issue` removes a batch of expired tokens, and `splent
+  feature:auth purge-tokens` removes them all.
+
+`AuthenticationService.reset_password_with_token(token, password)` is the
+whole of a reset in one transaction. A link mailed to an address the account
+no longer has opens nothing.
+
 ## Use it in a product
 
 ```bash

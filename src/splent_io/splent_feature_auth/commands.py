@@ -71,8 +71,15 @@ def set_password(email, password):
     """Change ANY user's password, by email."""
     _check_password(password)
     user = _account(email)
-    # Ends every session and remember-me cookie of the account.
+    # Ends every session and remember-me cookie of the account, and the
+    # reset links in its mailbox.
     user.set_password(password)
+    from splent_io.splent_feature_auth.tokens import (
+        PASSWORD_RESET,
+        OneTimeTokenService,
+    )
+
+    OneTimeTokenService().revoke(user.id, PASSWORD_RESET)
     db.session.commit()
     click.secho(f"  Password updated for {email}.", fg="green")
 
@@ -161,4 +168,14 @@ def set_role(email, role):
     click.secho(f"  {email}: role {previous} -> {role}.", fg="green")
 
 
-cli_commands = [set_password, list_users, create_user, set_role]
+@click.command("purge-tokens")
+def purge_tokens():
+    """Remove the expired one-time links (reset, confirmation)."""
+    from splent_io.splent_feature_auth.tokens import OneTimeTokenService
+
+    removed = OneTimeTokenService().purge()
+    db.session.commit()
+    click.secho(f"  Removed {removed} expired token(s).", fg="green")
+
+
+cli_commands = [set_password, list_users, create_user, set_role, purge_tokens]

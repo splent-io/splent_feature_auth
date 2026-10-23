@@ -20,6 +20,10 @@ def init_feature(app):
     from .lifecycle import install as announce_account_deletions
 
     register_service(app, "AuthenticationService", AuthenticationService)
+    # The one-time links other features mail (reset, confirmemail).
+    from .tokens import OneTimeTokenService
+
+    register_service(app, "OneTimeTokenService", OneTimeTokenService)
     # config.inject_config has already run, so the login throttle picks up
     # the product's budget instead of the module defaults.
     from .throttle import configure_from_app as configure_login_throttle

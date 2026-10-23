@@ -186,3 +186,22 @@ def test_a_new_password_ends_the_sessions_and_the_first_one_does_not():
     assert user.password_changed_at is not None
     user.set_password("another-one")
     assert (user.session_version or 1) == (first or 1) + 1
+
+
+# ── One-time tokens ──────────────────────────────────────────────────────────
+
+
+def test_a_token_is_stored_as_its_sha256():
+    import hashlib
+
+    from splent_io.splent_feature_auth.tokens import digest
+
+    assert digest("abc") == hashlib.sha256(b"abc").hexdigest()
+    assert len(digest("anything")) == 64
+
+
+def test_a_token_needs_a_purpose():
+    from splent_io.splent_feature_auth.tokens import OneTimeTokenService
+
+    with pytest.raises(ValueError):
+        OneTimeTokenService(session=object()).issue(User(email="a@b.c"), "", 60)
