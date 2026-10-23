@@ -114,6 +114,7 @@ class UserEditForm(FlaskForm):
     email = _email_field(_l("Email"))
     role = SelectField(_l("Role"), choices=_role_choices)
     active = BooleanField(_l("Active"))
+    email_verified = BooleanField(_l("Email address confirmed"))
     new_password = PasswordField(
         _l("New password"),
         validators=[Optional(), PasswordPolicy()],

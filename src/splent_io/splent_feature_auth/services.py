@@ -5,7 +5,12 @@ from flask import current_app
 from flask_login import login_user, current_user
 from sqlalchemy.exc import IntegrityError
 
-from splent_io.splent_feature_auth.models import User
+from splent_io.splent_feature_auth.models import (
+    EMAIL_CONFIRMATION_SERVICE,
+    User,
+    email_verification_required,
+    utcnow,
+)
 from splent_io.splent_feature_auth.repositories import UserRepository
 from splent_io.splent_feature_auth.signals import user_registered
 from splent_framework.configuration.configuration import uploads_folder_name
@@ -23,10 +28,12 @@ from splent_framework.services.service_locator import get_all_services
 #     register_service(app, "ConfirmemailService", ConfirmemailService)
 #
 # and listens to user-registered to send its e-mail. The account is then
-# created inactive and the feature activates it when the link is followed.
-# Without one, an inactive account would wait for an e-mail nobody sends, and
-# its owner would be told the password is wrong.
-EMAIL_CONFIRMATION_SERVICE = "ConfirmemailService"
+# created with its address unverified, and it cannot sign in until the feature
+# marks it verified when the link is followed (models.User.mark_email_verified).
+# Without one, nothing could ever verify it, so unless the product sets
+# AUTH_REQUIRE_VERIFIED_EMAIL an unverified account signs in
+# (models.email_verification_required). EMAIL_CONFIRMATION_SERVICE is defined
+# in models and imported above, so it is still importable from here.
 
 
 def email_confirmation_installed(app=None) -> bool:
@@ -91,22 +98,46 @@ class AuthenticationService(BaseService):
         user = self.repository.get_by_email(email, active=False)
         return user is not None and user.check_password(password)
 
+    def closed_reason(self, email: str, password: str) -> str | None:
+        """Why an account that may not sign in is closed, with the right
+        password only: "unverified" when it waits for its address to be
+        confirmed, "disabled" when it was switched off. None otherwise, so
+        the answer tells nothing to someone who does not hold the account.
+        """
+        user = self.repository.get_by_email(email, active=False)
+        if user is None or not user.check_password(password):
+            return None
+        return "disabled" if user.is_disabled else "unverified"
+
     def is_email_available(self, email: str) -> bool:
         return not self.repository.email_exists(email)
+
+    def find_by_email(self, email: str) -> User | None:
+        """The account the address belongs to, in any state, compared on its
+        canonical form (models.canonical_email)."""
+        return self.repository.find_by_email(email)
 
     def create_user(self, **kwargs):
         """Create a User only. Emits user_registered signal for dependent features.
 
-        The account is active unless the product confirms addresses (see
-        EMAIL_CONFIRMATION_SERVICE), in which case it waits for the
-        confirmation feature to open it. A caller may still pass ``active``.
+        A stranger typed the address, so it starts unverified, unless the
+        caller passes ``email_verified=True`` (a provider vouched for it, or
+        it was confirmed through a link). Whether an unverified account may
+        sign in is the product's call (models.email_verification_required):
+        not until it is confirmed when a confirmation feature is installed
+        (EMAIL_CONFIRMATION_SERVICE), at once otherwise.
+
+        ``active`` is still accepted, as it was when it was a column: True
+        opens the account verified, and False keeps it closed, waiting for
+        its confirmation where addresses are confirmed and switched off
+        where nothing could confirm it. ``email_verified`` also travels on
+        with the signal, for its listeners.
         """
         try:
             email = kwargs.pop("email", None)
             password = kwargs.pop("password", None)
             active = kwargs.pop("active", None)
-            if active is None:
-                active = not email_confirmation_installed()
+            verified = kwargs.get("email_verified") is True or active is True
 
             if not email:
                 raise ValueError("Email is required.")
@@ -116,11 +147,13 @@ class AuthenticationService(BaseService):
             user_data = {
                 "email": email,
                 "password": password,
-                "active": bool(active),
+                "email_verified_at": utcnow() if verified else None,
                 # Least privilege unless the caller says otherwise; public
                 # signup and SSO flows must never mint privileged accounts.
                 "role": kwargs.pop("role", None) or "user",
             }
+            if active is False and (verified or not email_verification_required()):
+                user_data["disabled_at"] = utcnow()
             user = self.create(**user_data)
 
             # Emit signal: profile, confirmemail, etc. can react
@@ -134,9 +167,10 @@ class AuthenticationService(BaseService):
     # ── Accounts managed by an administrator ─────────────────────────────
     #
     # Unlike create_user() above, which serves public signup and therefore
-    # mints plain users (inactive while an e-mail confirmation is pending),
-    # these are what an administrator does from the panel: the account is
-    # usable at once and carries the role chosen.
+    # mints plain users (unverified, waiting for a confirmation where there is
+    # one), these are what an administrator does from the panel: the
+    # administrator vouches for the address, so the account is usable at once
+    # and carries the role chosen.
 
     def create_account(
         self, *, email: str, password: str, role: str, active: bool = True
@@ -148,8 +182,15 @@ class AuthenticationService(BaseService):
             raise ValueError("Password is required.")
         if not self.is_email_available(email):
             raise ValueError("That email already has an account.")
+        now = utcnow()
         try:
-            return self.create(email=email, password=password, role=role, active=active)
+            return self.create(
+                email=email,
+                password=password,
+                role=role,
+                email_verified_at=now,
+                disabled_at=None if active else now,
+            )
         except Exception:
             self.repository.session.rollback()
             raise
@@ -162,16 +203,36 @@ class AuthenticationService(BaseService):
         role: str,
         active: bool,
         password: str | None = None,
+        email_verified: bool | None = None,
     ) -> User:
+        """What an administrator changes about an account.
+
+        ``active`` switches it on or off (disabled_at), and never says
+        anything about its address. ``email_verified`` marks the address
+        confirmed (the administrator vouches for it) or not; None leaves it
+        as it is. A new address or a new password ends the account's
+        sessions.
+        """
         email = (email or "").strip()
         if not email:
             raise ValueError("Email is required.")
-        if email != user.email and not self.is_email_available(email):
+        changing_email = email != user.email
+        if changing_email and not self.is_email_available(email):
             raise ValueError("That email already has an account.")
         try:
             user.email = email
             user.role = role
-            user.active = active
+            if active:
+                user.enable()
+            else:
+                user.disable()
+            if email_verified is True:
+                user.mark_email_verified()
+            elif email_verified is False:
+                user.email_verified_at = None
+            if changing_email:
+                user.pending_email = None
+                user.revoke_sessions()
             if password:
                 user.set_password(password)
             self.repository.session.commit()

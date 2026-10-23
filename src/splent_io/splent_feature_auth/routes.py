@@ -154,19 +154,22 @@ def login():
 
         # The right password on an account that is not open yet used to get
         # "Invalid credentials" too, so a person who had just signed up was
-        # told their password was wrong.
-        if authentication_service.is_pending_activation(
+        # told their password was wrong. Waiting for a confirmation and being
+        # switched off are told apart, and both read "inactive" to the
+        # templates and slots that branch on the reason.
+        closed = authentication_service.closed_reason(
             form.email.data, form.password.data
-        ):
-            if email_confirmation_installed():
-                error = _(
-                    "This account is not active yet. Follow the link in the "
-                    "confirmation email we sent you."
-                )
-            else:
-                error = _(
-                    "This account is not active. Ask an administrator to activate it."
-                )
+        )
+        if closed == "unverified" and email_confirmation_installed():
+            error = _(
+                "This account is not active yet. Follow the link in the "
+                "confirmation email we sent you."
+            )
+            reason = "inactive"
+        elif closed is not None:
+            error = _(
+                "This account is not active. Ask an administrator to activate it."
+            )
             reason = "inactive"
         else:
             # Only wrong credentials are a guess. The right password on a
@@ -274,6 +277,13 @@ def admin_users_edit(user_id):
     if user is None:
         abort(404)
     form = UserEditForm(obj=user)
+    if request.method == "GET":
+        # Switched on and verified are two answers, and the form asks each
+        # apart: ticking "Active" on an account waiting for its confirmation
+        # used to be the only way to open it, and unticking it now switches
+        # the account off rather than sending it back to wait.
+        form.active.data = not user.is_disabled
+        form.email_verified.data = user.is_email_verified
     if form.validate_on_submit():
         refusal = _refuse_self_lockout(user, form)
         if refusal:
@@ -286,6 +296,7 @@ def admin_users_edit(user_id):
                     role=form.role.data,
                     active=form.active.data,
                     password=form.new_password.data or None,
+                    email_verified=form.email_verified.data,
                 )
             except ValueError as exc:
                 flash(_(str(exc)), "danger")

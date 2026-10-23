@@ -72,6 +72,18 @@
             </div>
             <div class="form-text">{{ _('An inactive account cannot log in and its open sessions end.') }}</div>
         </div>
+        {# Edit only: an account the panel creates has its address vouched
+           for by whoever creates it. #}
+        {% if form.email_verified %}
+        <div class="col-md-6 mb-3">
+            <label class="form-label fw-semibold d-block">{{ _('Address') }}</label>
+            <div class="form-check form-switch mt-2">
+                {{ form.email_verified(class="form-check-input") }}
+                {{ form.email_verified.label(class="form-check-label") }}
+            </div>
+            <div class="form-text">{{ _('Where addresses are confirmed, an account whose address is not confirmed cannot log in. Tick it when you know the address is theirs.') }}</div>
+        </div>
+        {% endif %}
     </div>
 
     <div class="mt-3">

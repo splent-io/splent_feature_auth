@@ -53,8 +53,9 @@
                     {% else %}<span class="badge bg-secondary">{{ user.role }}</span>{% endif %}
                 </td>
                 <td>
-                    {% if user.active %}<span class="text-success">{{ _('Active') }}</span>
-                    {% else %}<span class="text-muted">{{ _('Inactive') }}</span>{% endif %}
+                    {% if user.is_disabled %}<span class="text-muted">{{ _('Inactive') }}</span>
+                    {% elif user.awaiting_email_verification %}<span class="text-warning">{{ _('Waiting for confirmation') }}</span>
+                    {% else %}<span class="text-success">{{ _('Active') }}</span>{% endif %}
                 </td>
                 <td class="text-muted small">{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '' }}</td>
                 <td class="text-end text-nowrap sp-sticky-end">

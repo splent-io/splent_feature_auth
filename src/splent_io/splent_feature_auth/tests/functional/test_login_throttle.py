@@ -15,7 +15,7 @@ import pytest
 import sqlalchemy as sa
 
 from splent_framework.db import db
-from splent_io.splent_feature_auth.models import ThrottleFailure, User
+from splent_io.splent_feature_auth.models import ThrottleFailure, User, canonical_email
 from splent_io.splent_feature_auth.throttle import (
     login_account_throttle,
     login_address_throttle,
@@ -230,17 +230,31 @@ def test_nothing_the_caller_typed_is_stored(test_client, auth_test_user):
 
 # ── Another spelling of the same address ─────────────────────────────
 #
-# The account is looked up under the database's collation, which on MariaDB
-# ignores accents and width, so "üser1@example.com" logs in to
-# user1@example.com. Buckets keyed on the typed text gave every such
-# spelling a fresh budget.
+# The account is looked up by its canonical address (NFKC and casefold), so
+# the full-width and upper-case spellings log in to user1@example.com.
+# Buckets keyed on the typed text gave every such spelling a fresh budget.
+# "üser1@example.com" is another address: it reaches no account (see
+# test_an_accented_spelling_is_another_address).
 
 VARIANTS = ("üser1@example.com", "\uff55ser1@example.com", "USER1@EXAMPLE.COM")
 
 
 def _resolves(app, typed):
     with app.app_context():
-        return User.query.filter_by(email=typed).first() is not None
+        return (
+            User.query.filter_by(email_canonical=canonical_email(typed)).first()
+            is not None
+        )
+
+
+def test_an_accented_spelling_is_another_address(test_client, auth_test_user):
+    """MariaDB's collation ignores accents, and the login used to compare
+    under it, so "üser1@example.com" signed in to user1@example.com. A reset
+    link asked for that spelling went to it, for the other account."""
+    response = attempt(test_client, PASSWORD, email="üser1@example.com")
+
+    assert b'data-reason="credentials"' in response.data
+    assert test_client.get("/account").status_code == 302
 
 
 @pytest.mark.parametrize("variant", VARIANTS)

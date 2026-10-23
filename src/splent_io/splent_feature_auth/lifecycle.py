@@ -7,12 +7,17 @@ know nothing about auth, and a feature whose rows point at the account must
 hear about those deletions too, or the database refuses them.
 """
 
+import logging
+
 from flask import current_app, has_app_context
-from sqlalchemy import event
+from sqlalchemy import event, update
+from sqlalchemy.exc import SQLAlchemyError
 
 from splent_framework.db import db
-from splent_io.splent_feature_auth.models import User
+from splent_io.splent_feature_auth.models import User, utcnow
 from splent_io.splent_feature_auth.signals import user_deleting
+
+logger = logging.getLogger(__name__)
 
 
 def announce_deleted_users(session, flush_context, instances):
@@ -61,3 +66,34 @@ def rotate_sessions_at_login(app) -> None:
     from flask_login import user_logged_in
 
     user_logged_in.connect(rotate_session, app)
+
+
+# ── When an account last signed in ───────────────────────────────────────────
+#
+# From the same announcement, so every way in counts: the login form, signup's
+# automatic login, a provider sign-in.
+
+
+def record_login(sender, user=None, **_extra):
+    """Stamp ``last_login_at`` on the account that has just signed in.
+
+    Best effort: a database that cannot take the write (an image deployed
+    before db:upgrade added the column) must not turn the login into a 500.
+    """
+    if not isinstance(user, User) or user.id is None:
+        return
+    try:
+        db.session.execute(
+            update(User).where(User.id == user.id).values(last_login_at=utcnow())
+        )
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        logger.warning("auth: could not record the login of account %s", user.id)
+
+
+def record_logins(app) -> None:
+    """Connect record_login to Flask-Login's user_logged_in for ``app``."""
+    from flask_login import user_logged_in
+
+    user_logged_in.connect(record_login, app)

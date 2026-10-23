@@ -173,6 +173,48 @@ if problem:
     flash(problem, "danger")
 ```
 
+## Account state
+
+Whether an account may sign in is two facts, kept apart:
+
+- `email_verified_at`, when the owner proved the address is theirs (a
+  confirmation link, a reset link that reached it, a provider that vouches for
+  it, or an administrator), or empty when nobody knows;
+- `disabled_at`, when an administrator switched the account off, or empty.
+
+`User.active` is computed from them, in Python and in SQL
+(`User.query.filter_by(active=True)` works): switched on, and verified when
+the product requires it. `AUTH_REQUIRE_VERIFIED_EMAIL` decides; empty, the
+default, requires it exactly when a feature that confirms addresses
+(`confirmemail`) is installed. Confirming an address never switches an
+account on.
+
+An account created directly (`User(...)`, the accounts screen, `splent
+feature:auth create-user`) is taken as vouched for. `create_user`, which
+public sign-up and provider sign-ins use, creates it unverified unless the
+caller passes `email_verified=True`. Assigning `user.active` still works as
+it did when it was a column: `True` opens the account (switched on, and
+verified if it was not) and `False` switches it off. New code calls
+`enable()`, `disable()` and `mark_email_verified()`.
+
+Every lookup by address compares `email_canonical` (NFKC and casefold, under
+`utf8mb4_bin`, unique), so `ADA@example.com` and its full-width spelling
+reach `ada@example.com`, and `ádá@example.com` reaches nothing. A row
+written past the model (an import, an `INSERT`) has to fill it with
+`models.canonical_email`. Use `AuthenticationService.find_by_email`, or
+`UserRepository.get_by_email`, rather than filtering on `email`.
+
+`last_login_at` is stamped at every sign-in and `password_changed_at` at
+every new password.
+
+The migration `auth0004_account_state` carries existing accounts over: an
+active one is verified (as of its creation) and switched on; an inactive one
+waits for its link where the product confirms addresses and is switched off
+where nothing could confirm it. `AUTH_MIGRATION_INACTIVE_ACCOUNTS`
+(`pending` or `disabled`) overrides that reading. It stops before touching
+the table when two accounts would share a canonical address, naming them.
+The downgrade puts `active` back from the two columns.
+
 ## Use it in a product
 
 ```bash

@@ -30,9 +30,10 @@ def init_feature(app):
     announce_account_deletions()
     # Every login, whoever makes it, starts a new server-side session, so an
     # id planted before it never becomes a signed-in session.
-    from .lifecycle import rotate_sessions_at_login
+    from .lifecycle import record_logins, rotate_sessions_at_login
 
     rotate_sessions_at_login(app)
+    record_logins(app)
 
     # Admin-configurable behaviour (framework renders the panel from this
     # schema). Both hooks render per request, so the panel value takes effect

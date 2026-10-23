@@ -34,6 +34,7 @@ def inject_config(app):
     login_layout = os.getenv("AUTH_LOGIN_LAYOUT", "").strip()
 
     password_confirm = os.getenv("AUTH_PASSWORD_CONFIRM", "")
+    require_verified = os.getenv("AUTH_REQUIRE_VERIFIED_EMAIL", "")
 
     app.config.update(
         {
@@ -74,8 +75,24 @@ def inject_config(app):
             # unless the product asks for it.
             "AUTH_PASSWORD_CONFIRM": password_confirm.strip().lower()
             in ("1", "true", "yes"),
+            # Whether an account whose address nobody confirmed is kept out
+            # (models.email_verification_required). None, the default, keeps
+            # it out exactly when a feature that confirms addresses is
+            # installed.
+            "AUTH_REQUIRE_VERIFIED_EMAIL": _tristate(require_verified),
         }
     )
+
+
+def _tristate(value) -> bool | None:
+    """True or False when the environment says so, None when it says
+    nothing (or nothing auth can read, which keeps the default)."""
+    text = str(value or "").strip().lower()
+    if text in ("1", "true", "yes", "on"):
+        return True
+    if text in ("0", "false", "no", "off"):
+        return False
+    return None
 
 
 def _password_min_length(value) -> int:

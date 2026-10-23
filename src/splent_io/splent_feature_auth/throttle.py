@@ -48,13 +48,15 @@ database as soon as the table answers. The warning names db:upgrade only
 when the table is really missing, and it is given again if the database
 fails once more after having answered.
 
-ONE ACCOUNT, HOWEVER IT IS SPELLED. The database finds an account by
-comparing addresses under its collation, and MariaDB's ignores accents and
-width, so "üser1@example.com" logs in to user1@example.com. A bucket keyed
-on the typed text gave every such spelling a fresh budget. Buckets are keyed
-on ``account_identity``, the account the database resolves the typed address
-to, and only an address no account holds is counted as typed (normalised,
-since nothing can be reached through it anyway).
+ONE ACCOUNT, HOWEVER IT IS SPELLED. Login finds an account by its canonical
+address (models.canonical_email: NFKC and casefold, compared byte for byte),
+so "USER1@example.com" and its full-width spelling log in to
+user1@example.com, while "üser1@example.com" is another address. A bucket
+keyed on the typed text gave every spelling that reaches the account a fresh
+budget. Buckets are keyed on ``account_identity``, the account the typed
+address resolves to by that same comparison, and only an address no account
+holds is counted as typed (normalised, since nothing can be reached through
+it anyway).
 
 NEVER AN ACCOUNT LOCKOUT. No bucket lets a stranger keep the owner of an
 account out. The ADDRESS bucket (one source address against one account) is
@@ -93,7 +95,7 @@ import sqlalchemy as sa
 from flask import current_app, has_app_context
 from sqlalchemy.exc import SQLAlchemyError
 
-from splent_io.splent_feature_auth.models import ThrottleFailure, User
+from splent_io.splent_feature_auth.models import ThrottleFailure, User, canonical_email
 
 logger = logging.getLogger(__name__)
 
@@ -194,15 +196,18 @@ def _database_answered() -> None:
 def _account_id(email: str):
     """The id of the account the database finds for this address, or None.
 
-    The same comparison login makes (a plain equality under the column's
-    collation), in any account state, so every spelling that can reach an
-    account resolves to it. None outside an application.
+    The same comparison login makes (the canonical form, byte for byte), in
+    any account state, so every spelling that can reach an account resolves
+    to it. None outside an application.
     """
     if not has_app_context() or not email:
         return None
     from splent_framework.db import db
 
-    row = db.session.query(User.id).filter(User.email == email).first()
+    canonical = canonical_email(email)
+    if canonical is None:
+        return None
+    row = db.session.query(User.id).filter(User.email_canonical == canonical).first()
     return row[0] if row is not None else None
 
 
@@ -210,11 +215,11 @@ def account_identity(email) -> str:
     """What the buckets of a login attempt count against.
 
     Pass the address exactly as it is handed to the login lookup. When an
-    account answers to it, its id, so every spelling the database's
-    collation equates with the account's address (accents, full width,
-    case) shares one budget. Otherwise the typed address, NFKC normalised
-    and casefolded. No account can be reached through it, so it only needs
-    to keep the obvious respellings of one guess together.
+    account answers to it, its id, so every spelling that reaches the
+    account (full width, case) shares one budget. Otherwise the typed
+    address, NFKC normalised and casefolded. No account can be reached
+    through it, so it only needs to keep the obvious respellings of one
+    guess together.
     """
     typed = str(email or "")
     account = _account_id(typed)

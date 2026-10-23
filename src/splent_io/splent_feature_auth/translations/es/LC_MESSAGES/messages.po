@@ -155,8 +155,8 @@ msgstr "Usuarios"
 
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:42
 msgid ""
-"Administrators manage the whole panel, staff edit content, users only "
-"read what is published."
+"Administrators manage the whole panel, staff edit content, users only read "
+"what is published."
 msgstr ""
 "Los administradores gestionan todo el panel, el personal docente edita el "
 "contenido y los usuarios solo leen lo publicado."
@@ -168,9 +168,7 @@ msgstr "Estado"
 
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:64
 msgid "An inactive account cannot log in and its open sessions end."
-msgstr ""
-"Una cuenta inactiva no puede iniciar sesión y sus sesiones abiertas "
-"terminan."
+msgstr "Una cuenta inactiva no puede iniciar sesión y sus sesiones abiertas terminan."
 
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:70
 msgid "Cancel"
@@ -219,19 +217,6 @@ msgstr "Salir"
 msgid "Admin panel"
 msgstr "Panel de administración"
 
-#~ msgid "Email %(email)s is already in use"
-#~ msgstr "El email %(email)s ya esta en uso"
-
-#~ msgid "Error creating user"
-#~ msgstr "Error al crear el usuario"
-
-#~ msgid "Menu"
-#~ msgstr "Menú"
-
-#~ msgid "Get started"
-#~ msgstr "Empezar"
-
-
 msgid "Current password"
 msgstr "Contraseña actual"
 
@@ -268,28 +253,42 @@ msgstr "Cambiar tu contraseña"
 msgid "You cannot delete your own account."
 msgstr "No puedes borrar tu propia cuenta."
 
+#, python-format
 msgid "Account %(email)s was deleted."
 msgstr "La cuenta %(email)s se ha borrado."
 
+#, python-format
 msgid "Delete %(email)s for good?"
 msgstr "¿Borrar %(email)s definitivamente?"
 
 msgid "Delete"
 msgstr "Borrar"
 
-msgid "This account is not active yet. Follow the link in the confirmation email we sent you."
-msgstr "Esta cuenta aún no está activa. Sigue el enlace del correo de confirmación que te enviamos."
+msgid ""
+"This account is not active yet. Follow the link in the confirmation email we"
+" sent you."
+msgstr ""
+"Esta cuenta aún no está activa. Sigue el enlace del correo de confirmación "
+"que te enviamos."
 
 msgid "This account is not active. Ask an administrator to activate it."
 msgstr "Esta cuenta no está activa. Pide a un administrador que la active."
 
 #, python-format
-msgid "%(email)s was not deleted because records in %(table)s still belong to it. Deactivate the account instead, or remove those records first."
-msgstr "%(email)s no se ha borrado porque aún tiene registros en %(table)s. Desactiva la cuenta en su lugar o borra antes esos registros."
+msgid ""
+"%(email)s was not deleted because records in %(table)s still belong to it. "
+"Deactivate the account instead, or remove those records first."
+msgstr ""
+"%(email)s no se ha borrado porque aún tiene registros en %(table)s. "
+"Desactiva la cuenta en su lugar o borra antes esos registros."
 
 #, python-format
-msgid "%(email)s was not deleted because other records still belong to it. Deactivate the account instead, or remove those records first."
-msgstr "%(email)s no se ha borrado porque aún tiene otros registros. Desactiva la cuenta en su lugar o borra antes esos registros."
+msgid ""
+"%(email)s was not deleted because other records still belong to it. "
+"Deactivate the account instead, or remove those records first."
+msgstr ""
+"%(email)s no se ha borrado porque aún tiene otros registros. Desactiva la "
+"cuenta en su lugar o borra antes esos registros."
 
 #: src/splent_io/splent_feature_auth/templates/auth/login_form.html
 msgid "or continue with"
@@ -308,3 +307,33 @@ msgstr "Repite la contraseña"
 #, python-format
 msgid "The password can have at most %(count)d characters."
 msgstr "La contraseña puede tener como máximo %(count)d caracteres."
+
+msgid "Email address confirmed"
+msgstr "Dirección de correo confirmada"
+
+msgid "Address"
+msgstr "Dirección"
+
+msgid ""
+"Where addresses are confirmed, an account whose address is not confirmed "
+"cannot log in. Tick it when you know the address is theirs."
+msgstr ""
+"Donde se confirman las direcciones, una cuenta cuya dirección no está "
+"confirmada no puede iniciar sesión. Márcalo cuando sepas que la dirección es"
+" suya."
+
+msgid "Waiting for confirmation"
+msgstr "Pendiente de confirmar"
+
+#~ msgid "Email %(email)s is already in use"
+#~ msgstr "El email %(email)s ya esta en uso"
+
+#~ msgid "Error creating user"
+#~ msgstr "Error al crear el usuario"
+
+#~ msgid "Menu"
+#~ msgstr "Menú"
+
+#~ msgid "Get started"
+#~ msgstr "Empezar"
+

@@ -217,8 +217,8 @@ msgstr ""
 
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:42
 msgid ""
-"Administrators manage the whole panel, staff edit content, users only "
-"read what is published."
+"Administrators manage the whole panel, staff edit content, users only read "
+"what is published."
 msgstr ""
 
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:59
@@ -284,5 +284,19 @@ msgstr ""
 
 #: src/splent_io/splent_feature_auth/templates/hooks/footer_login.html:4
 msgid "Admin panel"
+msgstr ""
+
+msgid "Email address confirmed"
+msgstr ""
+
+msgid "Address"
+msgstr ""
+
+msgid ""
+"Where addresses are confirmed, an account whose address is not confirmed "
+"cannot log in. Tick it when you know the address is theirs."
+msgstr ""
+
+msgid "Waiting for confirmation"
 msgstr ""
 

@@ -503,11 +503,11 @@ def test_a_clear_removes_more_rows_than_one_batch(engine, store, monkeypatch):
 
 # ── Which account a bucket counts against ────────────────────────────
 #
-# MariaDB compares addresses under an accent and width insensitive
-# collation, so "üser1@example.com" and full-width spellings reach the same
-# account as "user1@example.com". A bucket keyed on the typed text gave every
-# spelling a fresh budget. Buckets are keyed on the account the database
-# resolves instead.
+# Login finds an account by its canonical address, so full-width and
+# upper-case spellings reach the same account as "user1@example.com". A
+# bucket keyed on the typed text gave every spelling a fresh budget. Buckets
+# are keyed on the account the address resolves to instead, whatever
+# resolves it.
 
 
 def test_an_address_an_account_holds_is_counted_against_that_account(monkeypatch):

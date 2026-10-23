@@ -16,6 +16,16 @@ from flask_babel import force_locale
 from splent_framework.db import db
 from splent_io.splent_feature_auth.models import ROLES, User
 from splent_io.splent_feature_auth.passwords import password_problem
+from splent_io.splent_feature_auth.repositories import UserRepository
+
+
+def _account(email: str) -> User:
+    """The account the address belongs to, compared as login compares it
+    (models.canonical_email), or a clear refusal."""
+    user = UserRepository().find_by_email(email)
+    if user is None:
+        raise click.ClickException(f"No user with email '{email}'.")
+    return user
 
 
 def _known_role(role, param_hint: str) -> str:
@@ -60,9 +70,8 @@ def _check_password(password: str) -> None:
 def set_password(email, password):
     """Change ANY user's password, by email."""
     _check_password(password)
-    user = User.query.filter_by(email=email).first()
-    if user is None:
-        raise click.ClickException(f"No user with email '{email}'.")
+    user = _account(email)
+    # Ends every session and remember-me cookie of the account.
     user.set_password(password)
     db.session.commit()
     click.secho(f"  Password updated for {email}.", fg="green")
@@ -77,11 +86,12 @@ def list_users():
         return
     click.echo()
     for u in users:
-        state = (
-            click.style("active", fg="green")
-            if u.active
-            else click.style("inactive", fg="red")
-        )
+        if u.is_disabled:
+            state = click.style("inactive", fg="red")
+        elif u.awaiting_email_verification:
+            state = click.style("unconfirmed", fg="yellow")
+        else:
+            state = click.style("active", fg="green")
         click.echo(f"  #{u.id:<4} {u.email or '(no email)':<32} {u.role:<10} [{state}]")
     click.echo()
 
@@ -145,9 +155,7 @@ def set_role(email, role):
     real staff.
     """
     role = _known_role(role, "'ROLE'")
-    user = User.query.filter_by(email=email).first()
-    if user is None:
-        raise click.ClickException(f"No user with email '{email}'.")
+    user = _account(email)
     previous, user.role = user.role, role
     db.session.commit()
     click.secho(f"  {email}: role {previous} -> {role}.", fg="green")

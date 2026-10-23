@@ -6,6 +6,10 @@ feature sends. A product without one handed every new reader an account
 that could never log in. The account is now active unless a confirmation
 step is installed, and that question has one explicit answer.
 
+Active was also one flag for two facts, a confirmed address and an account
+switched on. A new account is created switched on with its address
+unverified, and whether that keeps it out is the product's call.
+
 Deleting an account that other features still point at used to answer 500.
 The refusal is now a domain error the screen can explain.
 """
@@ -17,6 +21,7 @@ from flask import Flask
 from sqlalchemy.exc import IntegrityError
 
 from splent_framework.services.service_locator import register_service
+from splent_io.splent_feature_auth.models import User
 from splent_io.splent_feature_auth.services import (
     EMAIL_CONFIRMATION_SERVICE,
     AccountInUseError,
@@ -45,14 +50,24 @@ def test_a_registered_confirmation_service_is_the_step(app):
         assert email_confirmation_installed() is True
 
 
+def _opens(app, created) -> bool:
+    """Whether an account created with these values may sign in."""
+    with app.app_context():
+        return User(**{k: v for k, v in created.items() if k != "password"}).active
+
+
 def test_a_new_account_is_active_when_nothing_confirms_it(app):
     repo = MagicMock()
     with app.app_context():
         AuthenticationService(user_repository=repo).create_user(
             email="new@example.com", password="secret123"
         )
-    assert _created_with(repo)["active"] is True
-    assert _created_with(repo)["role"] == "user"
+    created = _created_with(repo)
+    # A stranger typed the address: unverified, but nothing keeps it out.
+    assert created["email_verified_at"] is None
+    assert created.get("disabled_at") is None
+    assert created["role"] == "user"
+    assert _opens(app, created) is True
 
 
 def test_a_new_account_waits_when_a_confirmation_step_is_installed(app):
@@ -62,7 +77,35 @@ def test_a_new_account_waits_when_a_confirmation_step_is_installed(app):
         AuthenticationService(user_repository=repo).create_user(
             email="new@example.com", password="secret123"
         )
-    assert _created_with(repo)["active"] is False
+    created = _created_with(repo)
+    assert created["email_verified_at"] is None
+    # Waiting for its link, not switched off: the link opens it.
+    assert created.get("disabled_at") is None
+    assert _opens(app, created) is False
+
+
+def test_an_address_a_provider_vouched_for_opens_verified(app):
+    register_service(app, EMAIL_CONFIRMATION_SERVICE, object)
+    repo = MagicMock()
+    with app.app_context():
+        AuthenticationService(user_repository=repo).create_user(
+            email="new@example.com", password="secret123", email_verified=True
+        )
+    created = _created_with(repo)
+    assert created["email_verified_at"] is not None
+    assert _opens(app, created) is True
+    # The signal still carries it to the listeners of user-registered.
+    assert "email_verified" not in created
+
+
+def test_the_product_can_require_a_verified_address_without_a_feature(app):
+    app.config["AUTH_REQUIRE_VERIFIED_EMAIL"] = True
+    repo = MagicMock()
+    with app.app_context():
+        AuthenticationService(user_repository=repo).create_user(
+            email="new@example.com", password="secret123"
+        )
+    assert _opens(app, _created_with(repo)) is False
 
 
 def test_the_caller_can_still_decide(app):
@@ -71,7 +114,32 @@ def test_the_caller_can_still_decide(app):
         AuthenticationService(user_repository=repo).create_user(
             email="new@example.com", password="secret123", active=False
         )
-    assert _created_with(repo)["active"] is False
+    created = _created_with(repo)
+    # Nothing could confirm it, so closed means switched off.
+    assert created["disabled_at"] is not None
+    assert _opens(app, created) is False
+
+
+def test_an_inactive_new_account_waits_for_its_link_where_there_is_one(app):
+    register_service(app, EMAIL_CONFIRMATION_SERVICE, object)
+    repo = MagicMock()
+    with app.app_context():
+        AuthenticationService(user_repository=repo).create_user(
+            email="new@example.com", password="secret123", active=False
+        )
+    created = _created_with(repo)
+    assert created.get("disabled_at") is None
+    assert created["email_verified_at"] is None
+
+
+def test_active_true_opens_the_account_verified(app):
+    register_service(app, EMAIL_CONFIRMATION_SERVICE, object)
+    repo = MagicMock()
+    with app.app_context():
+        AuthenticationService(user_repository=repo).create_user(
+            email="new@example.com", password="secret123", active=True
+        )
+    assert _opens(app, _created_with(repo)) is True
 
 
 def test_deleting_an_account_still_referenced_is_a_domain_refusal():

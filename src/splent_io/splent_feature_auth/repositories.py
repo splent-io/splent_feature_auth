@@ -1,4 +1,6 @@
-from splent_io.splent_feature_auth.models import User
+from sqlalchemy import or_
+
+from splent_io.splent_feature_auth.models import User, canonical_email
 from splent_framework.repositories.BaseRepository import BaseRepository
 
 
@@ -17,8 +19,28 @@ class UserRepository(BaseRepository):
             self.session.flush()
         return instance
 
+    def find_by_email(self, email: str | None):
+        """The account the address belongs to, in any state, or None.
+
+        Compared on the canonical form, byte for byte (models.canonical_email),
+        never under the column's collation: MariaDB's ignores accents, so
+        "üser@example.com" used to find user@example.com.
+        """
+        canonical = canonical_email(email)
+        if canonical is None:
+            return None
+        return self.model.query.filter(self.model.email_canonical == canonical).first()
+
     def get_by_email(self, email: str, active: bool = True):
-        return self.model.query.filter_by(email=email, active=active).first()
+        """The account the address belongs to, among those that may sign in
+        (``active=True``) or those that may not (``active=False``)."""
+        canonical = canonical_email(email)
+        if canonical is None:
+            return None
+        return self.model.query.filter(
+            self.model.email_canonical == canonical,
+            self.model.active == bool(active),
+        ).first()
 
     def email_exists(self, email: str) -> bool:
         """Whether the address is taken, in any account state.
@@ -28,5 +50,22 @@ class UserRepository(BaseRepository):
         inactive (switched off, or waiting for its address to be confirmed),
         and an active-only check reports its address as free, so the insert
         then dies on the unique index.
+
+        The canonical form answers for the address, and the plain column is
+        asked too: its unique index compares under the table's collation,
+        which also refuses an accented spelling of a taken address, and a
+        check that said yes there would end in that refusal.
         """
-        return self.model.query.filter_by(email=email).first() is not None
+        canonical = canonical_email(email)
+        if canonical is None:
+            return False
+        plain = (email or "").strip()
+        return (
+            self.model.query.filter(
+                or_(
+                    self.model.email_canonical == canonical,
+                    self.model.email == plain,
+                )
+            ).first()
+            is not None
+        )
