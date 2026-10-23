@@ -29,9 +29,15 @@ def stand_in_layout(test_app, monkeypatch):
 
 @pytest.fixture
 def no_layouts(test_app, monkeypatch):
-    """Neither setting, whatever the product under test sets."""
-    monkeypatch.setitem(test_app.config, "AUTH_LOGIN_LAYOUT", None)
-    monkeypatch.setitem(test_app.config, "SPLENT_SHELL_APP", "")
+    """Neither setting, whatever the product under test sets.
+
+    Empty strings, not None: shell() reads the environment when the config
+    holds None, and [tool.splent.config] puts a product's AUTH_LOGIN_LAYOUT
+    there.
+    """
+    for key in ("AUTH_LOGIN_LAYOUT", "SPLENT_SHELL_APP"):
+        monkeypatch.setitem(test_app.config, key, "")
+        monkeypatch.delenv(key, raising=False)
 
 
 def _sign_in(test_client, test_app, role="user"):
