@@ -70,9 +70,10 @@ class ThrottleFailure(db.Model):
     ``bucket`` is a keyed digest of what the failure is counted against (an
     address and an account, or an account alone), never the address or the
     e-mail themselves. ``expires_at`` is when the failure leaves its window,
-    in whole seconds since the epoch, so one index answers both questions the
-    table is ever asked: how many live failures a bucket holds, and which
-    rows nobody needs any more.
+    in whole seconds since the epoch, rounded down so a failure never counts
+    for longer than the window. One index answers both questions the table
+    is ever asked: how many live failures a bucket holds, and which rows
+    nobody needs any more.
     """
 
     __tablename__ = "auth_throttle_failure"

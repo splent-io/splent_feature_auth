@@ -165,6 +165,55 @@ def test_the_window_slides_and_frees_the_caller(store):
     assert throttle.retry_after(KEY, now=161.0) == 0
 
 
+# Clocks that are not on a whole second, as time.time() never is: the
+# failures at one instant, and the refusal at that instant or a moment later.
+FRACTIONAL = [
+    (100.3, 100.3),
+    (100.3, 100.35),
+    (100.0, 100.001),
+    (100.999, 100.999),
+    (100.999, 101.2),
+]
+
+
+@pytest.mark.parametrize("failed_at, refused_at", FRACTIONAL)
+def test_the_wait_is_never_longer_than_the_window(store, failed_at, refused_at):
+    """The expiry stored rounded up and the wait rounded up again said 61
+    seconds for a window of 60, and Retry-After: 901 on the login form."""
+    throttle = shared(store, window=60)
+    spent(throttle, KEY, 3, now=failed_at)
+
+    assert 0 < throttle.retry_after(KEY, now=refused_at) <= 60
+
+
+@pytest.mark.parametrize("failed_at, refused_at", FRACTIONAL)
+def test_waiting_what_the_refusal_says_is_enough(store, failed_at, refused_at):
+    throttle = shared(store, window=60)
+    spent(throttle, KEY, 3, now=failed_at)
+
+    wait = throttle.retry_after(KEY, now=refused_at)
+
+    assert throttle.retry_after(KEY, now=refused_at + wait) == 0
+
+
+def test_a_failure_counts_for_no_longer_than_the_window(store):
+    throttle = shared(store, window=60)
+    spent(throttle, KEY, 3, now=100.5)
+
+    assert throttle.retry_after(KEY, now=159.9) > 0
+    assert throttle.retry_after(KEY, now=160.5) == 0
+
+
+def test_a_worker_whose_clock_lags_names_no_more_than_the_window(store):
+    """Workers on other hosts read the time from their own clocks. One
+    running five seconds behind the worker that recorded the failures still
+    names a wait within the window."""
+    throttle = shared(store, window=60)
+    spent(throttle, KEY, 3, now=105.5)
+
+    assert throttle.retry_after(KEY, now=100.0) == 60
+
+
 def test_a_success_clears_the_history(store):
     throttle = shared(store)
     spent(throttle, KEY, 3, now=100.0)
@@ -301,6 +350,22 @@ def test_the_process_counter_never_grows_past_its_ceiling():
         counter.record_failure(bucket_key("10.0.0.1", f"{index}@x"), now=100.0)
 
     assert counter.size() <= 50
+
+
+@pytest.mark.parametrize("failed_at, refused_at", FRACTIONAL)
+def test_the_process_counter_names_no_wait_longer_than_the_window(
+    failed_at, refused_at
+):
+    """It truncated the wait and added a second, so a refusal at the instant
+    of the last failure said 61 seconds for a window of 60."""
+    counter = SlidingWindowThrottle(max_attempts=3, window_seconds=60)
+    for _ in range(3):
+        counter.record_failure(KEY, now=failed_at)
+
+    wait = counter.retry_after(KEY, now=refused_at)
+
+    assert 0 < wait <= 60
+    assert counter.retry_after(KEY, now=refused_at + wait) == 0
 
 
 def test_the_process_counter_sweeps_what_left_the_window():

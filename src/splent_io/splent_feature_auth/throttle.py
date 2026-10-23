@@ -292,9 +292,14 @@ class SlidingWindowThrottle:
             if len(recent) < self.max_attempts:
                 return 0
             # A slot frees when enough failures have left the window to bring
-            # the count back under the budget.
+            # the count back under the budget. That failure is not later than
+            # now, so the wait, the window less the time since, rounded up, is
+            # never longer than the window. Truncated and then pushed a second
+            # further, a whole number of seconds came out a second too long:
+            # the window and one more for a caller refused at the instant of
+            # its last failure.
             freeing = recent[len(recent) - self.max_attempts]
-            return max(1, int(freeing + self.window_seconds - now) + 1)
+            return max(1, math.ceil(self.window_seconds - (now - freeing)))
 
     def record_failure(self, key: str, now: float | None = None) -> None:
         now = time.monotonic() if now is None else now
@@ -499,8 +504,12 @@ class SharedThrottle:
                     return 0
                 # The newest ``max_attempts`` failures, newest first. When
                 # the last of them expires the bucket is back under budget,
-                # however many older ones a burst left behind it.
-                return max(1, math.ceil(expiries[-1] - now))
+                # however many older ones a burst left behind it. No failure
+                # expires later than a window after this worker's now, as
+                # record_failure rounds down, unless another worker's clock
+                # ran ahead of this one's, so the wait is held to the window.
+                wait = math.ceil(expiries[-1] - now)
+                return max(1, min(wait, self.window_seconds))
         return self._memory.retry_after(key, now)
 
     def record_failure(self, key: str, now: float | None = None) -> None:
@@ -509,10 +518,15 @@ class SharedThrottle:
         now = time.time() if now is None else now
         store = self._database()
         if store is not None:
+            # The expiry is in whole seconds, rounded down, so a failure
+            # counts for at most the window. Rounded up, it counted for up to
+            # a second more, and retry_after, which rounds the wait up too,
+            # told a caller refused right after failing to wait the window
+            # and a second.
             try:
                 store.add(
                     store.digest(self.namespace, key),
-                    math.ceil(now + self.window_seconds),
+                    math.floor(now + self.window_seconds),
                     now,
                 )
             except SQLAlchemyError as error:
