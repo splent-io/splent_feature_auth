@@ -1,8 +1,17 @@
 from urllib.parse import urlsplit
 
-from flask import abort, current_app, flash, render_template, redirect, url_for, request
+from flask import (
+    abort,
+    current_app,
+    flash,
+    render_template,
+    redirect,
+    request,
+    session,
+    url_for,
+)
 from flask_babel import gettext as _
-from flask_login import current_user, logout_user
+from flask_login import current_user, login_user, logout_user
 from werkzeug.routing import BuildError
 
 from splent_io.splent_feature_auth import auth_bp
@@ -146,7 +155,9 @@ def login():
             return _too_many_attempts(form, retry_after)
 
         if authentication_service.login(
-            form.email.data, form.password.data, remember=form.remember_me.data
+            form.email.data,
+            form.password.data,
+            remember=bool(form.remember_me.data) and remember_allowed(),
         ):
             login_address_throttle.clear(address_key)
             login_account_throttle.clear(account_key)
@@ -189,9 +200,41 @@ def login():
     return render_template("auth/login_form.html", form=form)
 
 
-@auth_bp.route("/logout")
-def logout():
+def remember_allowed() -> bool:
+    """Whether "Remember me" is offered: AUTH_REMEMBER_DAYS is not 0."""
+    return bool(current_app.config.get("AUTH_REMEMBER_DAYS", 30))
+
+
+# What survives a logout: the reader's language, which is theirs and not the
+# account's. Everything else in the session goes (a provider sign-in left
+# half done, a form waiting for its details, the CSRF token).
+_KEPT_AT_LOGOUT = ("locale",)
+
+
+def end_session() -> None:
+    """Sign out and empty the session, keeping only the reader's language."""
     logout_user()
+    kept = {key: session[key] for key in _KEPT_AT_LOGOUT if key in session}
+    session.clear()
+    session.update(kept)
+
+
+@auth_bp.route("/logout", methods=["GET", "POST"])
+def logout():
+    """Sign out, by POST from a form with its CSRF token.
+
+    A GET still signs out while AUTH_LOGOUT_GET is on (the default for one
+    minor), for the links that are not forms yet. Off, the GET shows a page
+    whose button signs out by POST, so a link or an image on another site
+    cannot sign anyone out.
+    """
+    if request.method == "GET" and not current_app.config.get("AUTH_LOGOUT_GET", True):
+        if not current_user.is_authenticated:
+            return redirect(landing_url())
+        return render_template("auth/logout.html", form=ConfirmForm())
+    if request.method == "POST" and not ConfirmForm().validate_on_submit():
+        abort(400)
+    end_session()
     return redirect(landing_url())
 
 
@@ -359,12 +402,21 @@ def admin_users_delete(user_id):
 # administrator to do it for them. Every signed-in person can reach this one.
 
 
+def _stay_signed_in(user) -> None:
+    """Sign this browser in again after the account's sessions were ended
+    from it (a new password, "sign out everywhere"), so only the others go.
+    A remember-me cookie it had is not renewed: it carried the old version.
+    """
+    login_user(user, fresh=True)
+
+
 @auth_bp.route("/account", methods=["GET", "POST"])
 @login_required
 def my_account():
     user = current_user._get_current_object()
     form = MyAccountForm(obj=user) if request.method == "GET" else MyAccountForm()
     if form.validate_on_submit():
+        version = user.session_version
         try:
             authentication_service.change_own_account(
                 user,
@@ -375,13 +427,36 @@ def my_account():
         except ValueError as exc:
             flash(_(str(exc)), "danger")
         else:
+            if user.session_version != version:
+                _stay_signed_in(user)
             flash(
-                _("Your password was changed.")
+                _(
+                    "Your password was changed. Every other session of your "
+                    "account was closed."
+                )
                 if form.new_password.data
                 else _("Your account was updated."),
                 "success",
             )
             return redirect(url_for("auth.my_account"))
     return render_template(
-        "auth/my_account.html", form=form, user=user, panel_url=_panel_url()
+        "auth/my_account.html",
+        form=form,
+        user=user,
+        panel_url=_panel_url(),
+        confirm_form=ConfirmForm(),
     )
+
+
+@auth_bp.route("/account/sign-out-everywhere", methods=["POST"])
+@login_required
+def sign_out_everywhere():
+    """End every other session and remember-me cookie of the account, on
+    every device, and keep this one."""
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    user = current_user._get_current_object()
+    authentication_service.revoke_sessions(user)
+    _stay_signed_in(user)
+    flash(_("Every other session of your account was closed."), "success")
+    return redirect(url_for("auth.my_account"))

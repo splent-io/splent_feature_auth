@@ -215,6 +215,26 @@ where nothing could confirm it. `AUTH_MIGRATION_INACTIVE_ACCOUNTS`
 the table when two accounts would share a canonical address, naming them.
 The downgrade puts `active` back from the two columns.
 
+## Sessions
+
+Every session and "Remember me" cookie carries the account's
+`session_version` (`User.get_id()` is `"<id>:<version>"`), and the user
+loader refuses one whose version is not the account's. A new password (a
+reset link, My account, the accounts screen, `set-password`), switching the
+account off and "Sign out everywhere else" on My account raise it. Whoever
+changed the password on My account stays signed in in that browser. A bare
+id, as auth 1.21 kept and as tests that write `_user_id` keep, is honoured
+only while the version is still 1; auth 2.0 drops it.
+
+The "Remember me" cookie lasts `AUTH_REMEMBER_DAYS` (30) and is only set
+when the box is ticked; 0 takes the box away. Every login gets a new session
+id.
+
+`/logout` signs out by POST, with its CSRF token, and empties the session
+but for the reader's language. While `AUTH_LOGOUT_GET` is on (the default
+for this minor) a GET still signs out, for the links that are not forms
+yet. Off, a GET shows a page whose button signs out by POST.
+
 ## One-time links
 
 `tokens.OneTimeTokenService` (also registered as `OneTimeTokenService`)

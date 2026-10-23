@@ -300,3 +300,25 @@ msgstr ""
 msgid "Waiting for confirmation"
 msgstr ""
 
+msgid "Your password was changed. Every other session of your account was closed."
+msgstr ""
+
+msgid "Every other session of your account was closed."
+msgstr ""
+
+#, python-format
+msgid "Do you want to log out of %(email)s?"
+msgstr ""
+
+msgid "Sessions"
+msgstr ""
+
+msgid ""
+"Signed in on a computer you no longer use, or lost a device? This closes "
+"every session of your account except this one, and forgets every \"Remember "
+"me\"."
+msgstr ""
+
+msgid "Sign out everywhere else"
+msgstr ""
+

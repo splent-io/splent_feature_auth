@@ -9,10 +9,14 @@ To regenerate from source code: splent feature:inject-config splent_feature_auth
 
 import logging
 import os
+from datetime import timedelta
 
 from splent_io.splent_feature_auth.passwords import MAX_LENGTH, MIN_LENGTH_FLOOR
 
 logger = logging.getLogger(__name__)
+
+#: Days a "Remember me" cookie lasts unless AUTH_REMEMBER_DAYS says otherwise.
+DEFAULT_REMEMBER_DAYS = 30
 
 
 def inject_config(app):
@@ -34,6 +38,8 @@ def inject_config(app):
     login_layout = os.getenv("AUTH_LOGIN_LAYOUT", "").strip()
 
     password_confirm = os.getenv("AUTH_PASSWORD_CONFIRM", "")
+    remember_days = _whole(os.getenv("AUTH_REMEMBER_DAYS"), DEFAULT_REMEMBER_DAYS)
+    logout_get = os.getenv("AUTH_LOGOUT_GET", "")
     require_verified = os.getenv("AUTH_REQUIRE_VERIFIED_EMAIL", "")
 
     app.config.update(
@@ -80,6 +86,18 @@ def inject_config(app):
             # it out exactly when a feature that confirms addresses is
             # installed.
             "AUTH_REQUIRE_VERIFIED_EMAIL": _tristate(require_verified),
+            # Days a "Remember me" cookie keeps a browser signed in. 0 takes
+            # the box off the login form and never sets the cookie.
+            # Flask-Login's own default was a year, and nothing ended it.
+            "AUTH_REMEMBER_DAYS": remember_days,
+            "REMEMBER_COOKIE_DURATION": timedelta(days=remember_days or 1),
+            # Whether a plain GET of /logout still signs out, as it always
+            # did, for the links that are not forms yet (a shell's menu
+            # entry, another feature's). Off, the GET shows a page with a
+            # button that signs out by POST, so a link or an image on
+            # another site cannot sign anyone out. On for one minor; auth
+            # 2.0 turns it off.
+            "AUTH_LOGOUT_GET": _tristate(logout_get) is not False,
         }
     )
 

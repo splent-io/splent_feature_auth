@@ -84,7 +84,7 @@ class AuthenticationService(BaseService):
     def __init__(self, user_repository=None):
         super().__init__(user_repository or UserRepository())
 
-    def login(self, email, password, remember=True):
+    def login(self, email, password, remember=False):
         user = self.repository.get_by_email(email)
         if user is not None and user.check_password(password):
             login_user(user, remember=remember)
@@ -273,6 +273,15 @@ class AuthenticationService(BaseService):
                 self.tokens.revoke(user.id, PASSWORD_RESET)
             self.repository.session.commit()
             return user
+        except Exception:
+            self.repository.session.rollback()
+            raise
+
+    def revoke_sessions(self, user: User) -> None:
+        """End every session and remember-me cookie of the account."""
+        try:
+            user.revoke_sessions()
+            self.repository.session.commit()
         except Exception:
             self.repository.session.rollback()
             raise

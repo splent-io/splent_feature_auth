@@ -62,10 +62,13 @@
                 {% endfor %}
             </div>
 
+            {# Off when the product sets AUTH_REMEMBER_DAYS to 0. #}
+            {% if config.get('AUTH_REMEMBER_DAYS', 30) %}
             <div class="form-field form-check mb-4">
                 {{ form.remember_me(class="form-check-input") }}
                 {{ form.remember_me.label(class="form-check-label") }}
             </div>
+            {% endif %}
 
             {{ form.submit(class="btn btn-primary mb-3") }}
 

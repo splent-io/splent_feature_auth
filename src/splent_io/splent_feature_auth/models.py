@@ -221,6 +221,12 @@ class User(db.Model, UserMixin):
     def has_role(self, *roles) -> bool:
         return self.role in roles
 
+    def get_id(self) -> str:
+        """What Flask-Login keeps in the session and the remember-me cookie:
+        the id and the session version, so raising the version ends them
+        (see load_user in __init__.py)."""
+        return f"{self.id}:{self.session_version or 1}"
+
     def set_password(self, password):
         """Store a new password.
 

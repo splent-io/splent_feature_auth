@@ -325,6 +325,33 @@ msgstr ""
 msgid "Waiting for confirmation"
 msgstr "Pendiente de confirmar"
 
+msgid "Your password was changed. Every other session of your account was closed."
+msgstr ""
+"Tu contraseña ha cambiado. Se han cerrado todas las demás sesiones de tu "
+"cuenta."
+
+msgid "Every other session of your account was closed."
+msgstr "Se han cerrado todas las demás sesiones de tu cuenta."
+
+#, python-format
+msgid "Do you want to log out of %(email)s?"
+msgstr "¿Quieres cerrar la sesión de %(email)s?"
+
+msgid "Sessions"
+msgstr "Sesiones"
+
+msgid ""
+"Signed in on a computer you no longer use, or lost a device? This closes "
+"every session of your account except this one, and forgets every \"Remember "
+"me\"."
+msgstr ""
+"¿Iniciaste sesión en un ordenador que ya no usas o has perdido un "
+"dispositivo? Esto cierra todas las sesiones de tu cuenta salvo esta y olvida"
+" todos los \"Recordarme\"."
+
+msgid "Sign out everywhere else"
+msgstr "Cerrar la sesión en todos los demás sitios"
+
 #~ msgid "Email %(email)s is already in use"
 #~ msgstr "El email %(email)s ya esta en uso"
 

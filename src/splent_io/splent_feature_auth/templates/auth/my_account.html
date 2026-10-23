@@ -63,4 +63,11 @@
     </div>
 </form>
 
+<h2 class="h5 mt-5 mb-3">{{ _('Sessions') }}</h2>
+<form method="post" action="{{ url_for('auth.sign_out_everywhere') }}">
+    {{ confirm_form.hidden_tag() }}
+    <p class="text-muted">{{ _('Signed in on a computer you no longer use, or lost a device? This closes every session of your account except this one, and forgets every "Remember me".') }}</p>
+    <button type="submit" class="btn btn-outline-danger">{{ _('Sign out everywhere else') }}</button>
+</form>
+
 {% endblock %}

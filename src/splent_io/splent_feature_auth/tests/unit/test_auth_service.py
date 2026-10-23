@@ -14,7 +14,8 @@ def test_authenticate_valid_user(mock_login_user):
     result = service.login("user@example.com", "1234")
 
     assert result is True
-    mock_login_user.assert_called_once_with(mock_user, remember=True)
+    # Not remembered unless the caller asks: the box on the login form.
+    mock_login_user.assert_called_once_with(mock_user, remember=False)
 
 
 @patch("splent_io.splent_feature_auth.services.login_user")

@@ -14,7 +14,6 @@ auth_bp = create_blueprint(__name__)
 
 
 def init_feature(app):
-    from .models import User
     from splent_framework.settings.settings_schema import register_settings
 
     from .lifecycle import install as announce_account_deletions
@@ -83,16 +82,43 @@ def init_feature(app):
 
     @login_manager.user_loader
     def load_user(user_id):
-        # Login already refuses disabled accounts (UserRepository.get_by_email
-        # filters on active). Refusing them here too means deactivating an
-        # account ends its live sessions and remember-me cookies instead of
-        # letting them run until expiry.
-        user = User.query.get(int(user_id))
-        return user if user is not None and user.active else None
+        return user_for_session(user_id)
 
     app.login_manager = login_manager
 
     _register_menus()
+
+
+def user_for_session(session_id):
+    """The account a session or remember-me cookie stands for, or None.
+
+    The id carries the account's session version (User.get_id), so a new
+    password, a new address, switching the account off or "sign out
+    everywhere" end every session and cookie made before. An account that
+    may not sign in (switched off, or waiting for its confirmation) is
+    refused here too, so its live sessions end at once.
+
+    A bare id is a session from before session versions (auth 1.21 and
+    earlier) or a test that signs in by writing ``_user_id``. It is honoured
+    only while nothing has ended the account's sessions since (version 1),
+    and auth 2.0 drops it.
+    """
+    from splent_framework.db import db
+
+    from .models import User
+
+    raw = str(session_id or "")
+    account, versioned, version = raw.partition(":")
+    try:
+        user = db.session.get(User, int(account))
+    except (TypeError, ValueError):
+        return None
+    if user is None or not user.active:
+        return None
+    current = str(user.session_version or 1)
+    if (version if versioned else "1") != current:
+        return None
+    return user
 
 
 def _register_menus():

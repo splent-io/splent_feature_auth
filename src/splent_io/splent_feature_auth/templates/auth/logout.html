@@ -1,0 +1,17 @@
+{% extends shell('app') %}
+
+{% block title %}{{ _('Log out') }}{% endblock %}
+
+{% block content %}
+
+<h1 class="h2 mb-4"><b>{{ _('Log out') }}</b></h1>
+
+{# A GET of /logout does not sign anyone out (AUTH_LOGOUT_GET is off), so a
+   link or an image on another site cannot. This button does, by POST. #}
+<form method="post" action="{{ url_for('auth.logout') }}">
+    {{ form.hidden_tag() }}
+    <p>{{ _('Do you want to log out of %(email)s?', email=current_user.email) }}</p>
+    <button type="submit" class="btn btn-primary">{{ _('Log out') }}</button>
+</form>
+
+{% endblock %}
