@@ -60,6 +60,7 @@ set-role = { usage = "EMAIL ROLE", help = "Change ANY user's role, by email. ROL
 [tool.splent.contract.requires]
 features = []
 env_vars = ["AUTH_FOOTER_LOGIN", "AUTH_LOGIN_LAYOUT", "AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS", "AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS", "AUTH_LOGIN_MAX_ATTEMPTS", "AUTH_LOGIN_WINDOW_SECONDS", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN", "AUTH_PASSWORD_CONFIRM", "AUTH_PASSWORD_MIN_LENGTH"]
+config_keys = ["AUTH_LANDING_ENDPOINT"]
 signals  = []
 
 [tool.splent.contract.extensible]
