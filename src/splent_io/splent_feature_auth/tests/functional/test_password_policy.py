@@ -100,7 +100,7 @@ def test_the_accounts_screen_refuses_less_than_the_product_minimum(
 
 
 def test_the_accounts_screen_accepts_the_product_minimum(
-    admin_client, test_app, longer_passwords
+    admin_client, test_app, longer_passwords, ask_once
 ):
     _create(admin_client, "a" * LONGER)
 
