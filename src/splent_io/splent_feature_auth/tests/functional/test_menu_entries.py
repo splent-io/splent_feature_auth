@@ -3,8 +3,8 @@
 The registry decides per request from the section, the roles and the
 role_required of the screen, so these ask it the way a shell does, through
 menu_sections() and user_menu_sections(). The product's hide and order are
-set aside, so a product that hides one of these entries (uvlhub hides My
-account) does not decide the outcome.
+set aside, so a product that hides one of these entries (My account, say)
+does not decide the outcome.
 """
 
 import pytest
