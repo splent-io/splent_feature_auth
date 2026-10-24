@@ -186,3 +186,47 @@ class OneTimeTokenService:
             .execution_options(synchronize_session=False)
         )
         return len(ids)
+
+
+# ── A page that holds a token ────────────────────────────────────────────────
+#
+# The page a mailed link opens carries its token in the address, and the page
+# that shows a new API token carries one in its body. Either reaches anyone
+# the page talks to: the Referer of every image, stylesheet and link on it,
+# a cache that keeps a copy, a script of another site that reads the address
+# or the page. Every feature that serves such a page sends it through
+# keep_token_private, from an after_request handler of its blueprint.
+
+#: The scripts a page that holds a token may run: its own site's, inline or
+#: not, and none of another site's.
+TOKEN_PAGE_SCRIPTS = "script-src 'self' 'unsafe-inline'"
+
+
+def keep_token_private(response):
+    """Make ``response`` send its token nowhere else, and return it.
+
+    ``Referrer-Policy: no-referrer``, so nothing it loads or links to learns
+    its address; ``Cache-Control: no-store``, so no browser or proxy keeps a
+    copy; and a Content-Security-Policy that runs no script of another
+    site. A browser obeys every policy it is sent, so the product's own
+    (SPLENT_CONTENT_SECURITY_POLICY) goes out beside it, unless the product
+    only reports it, in which case the framework still sends it as a report.
+    """
+    from flask import current_app
+
+    from splent_framework.managers.security_headers_manager import flag, setting
+
+    headers = response.headers
+    headers["Referrer-Policy"] = "no-referrer"
+    headers["Cache-Control"] = "no-store"
+    headers["Pragma"] = "no-cache"
+    product = str(setting(current_app, "SPLENT_CONTENT_SECURITY_POLICY") or "")
+    if (
+        product.strip()
+        and product.strip().lower() not in ("off", "none", "false", "0")
+        and not flag(current_app, "SPLENT_CSP_REPORT_ONLY", False)
+        and "Content-Security-Policy" not in headers
+    ):
+        headers.add("Content-Security-Policy", product.strip())
+    headers.add("Content-Security-Policy", TOKEN_PAGE_SCRIPTS)
+    return response

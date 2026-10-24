@@ -223,6 +223,15 @@ where nothing could confirm it. `AUTH_MIGRATION_INACTIVE_ACCOUNTS`
 the table when two accounts would share a canonical address, naming them.
 The downgrade puts `active` back from the two columns.
 
+## Pages that hold a token
+
+`tokens.keep_token_private(response)` is for a page whose address carries a
+token (a reset or confirmation link) or whose body shows one (a new API
+token). It sends `Referrer-Policy: no-referrer`, `Cache-Control: no-store`
+and a `Content-Security-Policy` of `script-src 'self' 'unsafe-inline'`, so
+no script of another site runs there, beside the product's own policy when
+it sets one. A feature calls it from an `after_request` of its blueprint.
+
 ## A new address
 
 My account asks for the current password to set a new address, as it does
