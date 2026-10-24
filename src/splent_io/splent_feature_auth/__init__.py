@@ -16,7 +16,7 @@ auth_bp = create_blueprint(__name__)
 def init_feature(app):
     from splent_framework.settings.settings_schema import register_settings
 
-    from .lifecycle import install as announce_account_deletions
+    from .lifecycle import install as announce_account_changes
 
     register_service(app, "AuthenticationService", AuthenticationService)
     # The one-time links other features mail (reset, confirmemail).
@@ -32,9 +32,11 @@ def init_feature(app):
     from .config import remember_for
 
     remember_for(app)
-    # Every deletion of an account, whoever makes it, tells the features
-    # holding rows for it first (the user-deleting signal).
-    announce_account_deletions()
+    # Every deletion of an account, new password and switch off or on,
+    # whoever makes it, tells the features holding rows for it first (the
+    # user-deleting, user-password-changed, user-disabled and user-enabled
+    # signals).
+    announce_account_changes()
     # Every login, whoever makes it, starts a new server-side session, so an
     # id planted before it never becomes a signed-in session.
     from .lifecycle import (

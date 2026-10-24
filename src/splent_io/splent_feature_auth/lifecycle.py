@@ -1,23 +1,35 @@
-"""Announce account deletions to the features that hold data for them.
+"""Announce account deletions, new passwords and accounts switched off or on
+to the features that hold data for them.
 
-The announcement is made from the database session, just before it flushes,
-rather than from AuthenticationService.delete_account: the admin panel's
-generic CRUD and the terminal delete a User with the session directly and
-know nothing about auth, and a feature whose rows point at the account must
-hear about those deletions too, or the database refuses them.
+The announcements are made from the database session, just before it
+flushes, rather than from AuthenticationService: the admin panel's generic
+CRUD and the terminal delete a User, or write its password or disabled_at,
+with the session directly and know nothing about auth, and a feature whose
+rows point at the account must hear about those changes too (the database
+refuses a deletion otherwise, and a token issued under an old password
+would outlive it).
 """
 
 import logging
 
 from flask import current_app, has_app_context
-from sqlalchemy import event, update
+from sqlalchemy import event, inspect, update
 from sqlalchemy.exc import SQLAlchemyError
 
 from splent_framework.db import db
 from splent_io.splent_feature_auth.models import User, utcnow
-from splent_io.splent_feature_auth.signals import user_deleting
+from splent_io.splent_feature_auth.signals import (
+    user_deleting,
+    user_disabled,
+    user_enabled,
+    user_password_changed,
+)
 
 logger = logging.getLogger(__name__)
+
+
+def _sender():
+    return current_app._get_current_object() if has_app_context() else None
 
 
 def announce_deleted_users(session, flush_context, instances):
@@ -25,7 +37,7 @@ def announce_deleted_users(session, flush_context, instances):
     leaving = [obj for obj in session.deleted if isinstance(obj, User)]
     if not leaving:
         return
-    sender = current_app._get_current_object() if has_app_context() else None
+    sender = _sender()
     # A receiver looks up its own rows, and a lookup must not try to flush
     # the session that is in the middle of flushing.
     with session.no_autoflush:
@@ -33,10 +45,74 @@ def announce_deleted_users(session, flush_context, instances):
             user_deleting.send(sender, user=user, session=session)
 
 
+def _before(user: User, key: str):
+    """What ``key`` held when the account was loaded, before this flush."""
+    history = inspect(user).attrs[key].history
+    return history.deleted[0] if history.deleted else getattr(user, key)
+
+
+def password_replaced(user: User) -> bool:
+    """Whether this flush gives ``user``, which had a password of its own, a
+    new one. A first password on an account whose password nobody knew
+    (has_usable_password was False) is not, nor the same hash written back."""
+    history = inspect(user).attrs.password.history
+    if not history.added or not history.deleted:
+        return False
+    old, new = history.deleted[0], history.added[0]
+    return bool(old) and old != new and bool(_before(user, "has_usable_password"))
+
+
+def switched(user: User) -> str | None:
+    """Whether this flush switches ``user`` off ("off") or on again ("on"),
+    or neither (None). disabled_at loads its old value on every write
+    (models._switching_off_ends_sessions), so the old state is never a
+    guess."""
+    history = inspect(user).attrs.disabled_at.history
+    if not history.added or not history.deleted:
+        return None
+    before, after = history.deleted[0], history.added[0]
+    if before is None and after is not None:
+        return "off"
+    if before is not None and after is None:
+        return "on"
+    return None
+
+
+def announce_account_changes(session, flush_context, instances):
+    """Send user-password-changed, user-disabled and user-enabled for every
+    account this flush changes that way."""
+    changed = [
+        obj for obj in session.dirty if isinstance(obj, User) and obj.id is not None
+    ]
+    if not changed:
+        return
+    sender = _sender()
+    with session.no_autoflush:
+        for user in changed:
+            if password_replaced(user):
+                user_password_changed.send(sender, user=user, session=session)
+            state = switched(user)
+            if state == "off":
+                user_disabled.send(sender, user=user, session=session)
+            elif state == "on":
+                user_enabled.send(sender, user=user, session=session)
+
+
+def _keep_the_old_value(target, value, oldvalue, initiator):
+    """Nothing to do: registered with active_history, so the value a new
+    password replaces is loaded even when it had expired, and the flush can
+    tell a new password from the same one written again, and a first one
+    from a replacement."""
+
+
 def install() -> None:
     """Listen on the shared session, once however many apps are created."""
-    if not event.contains(db.session, "before_flush", announce_deleted_users):
-        event.listen(db.session, "before_flush", announce_deleted_users)
+    for attribute in (User.password, User.has_usable_password):
+        if not event.contains(attribute, "set", _keep_the_old_value):
+            event.listen(attribute, "set", _keep_the_old_value, active_history=True)
+    for listener in (announce_deleted_users, announce_account_changes):
+        if not event.contains(db.session, "before_flush", listener):
+            event.listen(db.session, "before_flush", listener)
 
 
 # ── A new session at every login ─────────────────────────────────────────────

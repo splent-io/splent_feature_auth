@@ -350,6 +350,42 @@ but for the reader's language. While `AUTH_LOGOUT_GET` is on (the default
 for this minor) a GET still signs out, for the links that are not forms
 yet. Off, a GET shows a page whose button signs out by POST.
 
+## Signals
+
+Other features take part in an account's life through five signals, all
+with `user`, without importing auth's modules. Every one but
+`user-registered` is sent from the database session, just before it
+flushes, with the `session` too, so it covers every way the change is made:
+a reset link, My account, the accounts screen, the admin panel's generic
+CRUD, the terminal. A bulk `query.update()` or `query.delete()` bypasses the
+session and is not announced.
+
+| Signal | Sent when |
+|---|---|
+| `user-registered` | Public sign-up or a provider has created an account, with what the form posted (signals.py) |
+| `user-deleting` | An account is about to be deleted |
+| `user-password-changed` | An account that had a password of its own gets a new hash. Not a first password on an account whose password nobody knew (a provider opened it), which is no sign an old one leaked, and not the same hash written back. Taking the password away (`set_unusable_password`) is |
+| `user-disabled` | `disabled_at` goes from nothing to a time. Not for an account created switched off |
+| `user-enabled` | `disabled_at` goes from a time back to nothing |
+
+A receiver writes through `session` and never commits, so its rows go in the
+same transaction as the change and a rollback undoes both. Something outside
+the database (a mail) waits for the commit, for instance as a task
+(`splent_framework.tasks.enqueue`), which waits for it and is dropped on a
+rollback.
+
+```python
+from splent_framework.signals.signal_utils import connect_signal
+
+
+@connect_signal("user-disabled", "splent_feature_apikeys")
+def revoke_tokens(sender, user, session, **kwargs):
+    if user.is_service_account:
+        return
+    for token in session.query(ApiToken).filter_by(user_id=user.id):
+        token.revoked_at = utcnow()
+```
+
 ## Service accounts
 
 `User.is_service_account` marks an account a program signs in with (a
