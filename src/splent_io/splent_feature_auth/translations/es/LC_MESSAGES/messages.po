@@ -379,6 +379,164 @@ msgstr ""
 msgid "Waiting for %(email)s to be confirmed. Follow the link we mailed to it."
 msgstr "Pendiente de confirmar %(email)s. Sigue el enlace que le hemos enviado."
 
+#, python-format
+msgid ""
+"Confirm your email address first. Follow the link we mailed to %(email)s,"
+" or ask for a new one."
+msgstr ""
+"Confirma antes tu dirección de correo. Sigue el enlace que enviamos a "
+"%(email)s, o pide uno nuevo."
+
+msgid "For your security, confirm it is you to go on."
+msgstr "Por tu seguridad, confirma que eres tú para continuar."
+
+msgid "Confirm"
+msgstr "Confirmar"
+
+msgid ""
+"Your account has no email address yet. Add one on your account page, then"
+" confirm it."
+msgstr ""
+"Tu cuenta aún no tiene dirección de correo. Añade una en la página de tu "
+"cuenta y confírmala."
+
+#, python-format
+msgid ""
+"Please confirm your email address, %(email)s. Until you do, changing it, "
+"connecting other accounts, creating tokens that can write and publishing "
+"wait for it. Your account page sends you a new link."
+msgstr ""
+"Confirma tu dirección de correo, %(email)s. Hasta que lo hagas, "
+"cambiarla, conectar otras cuentas, crear tokens que puedan escribir y "
+"publicar tendrán que esperar. Desde la página de tu cuenta puedes pedir "
+"un enlace nuevo."
+
+msgid ""
+"This password has appeared in a data breach, so it is among the first "
+"ones tried against any account. Choose another."
+msgstr ""
+"Esta contraseña ha aparecido en una filtración de datos, así que está "
+"entre las primeras que se prueban contra cualquier cuenta. Elige otra."
+
+#, python-format
+msgid "A new link is on its way to %(email)s."
+msgstr "Hemos enviado un enlace nuevo a %(email)s."
+
+msgid ""
+"No new link was sent: one went out a few minutes ago, or mail cannot be "
+"sent right now. Check your inbox, and the spam folder, or try again "
+"later."
+msgstr ""
+"No se ha enviado ningún enlace nuevo: se envió uno hace unos minutos, o "
+"ahora mismo no se puede enviar correo. Revisa tu bandeja de entrada y la "
+"carpeta de spam, o vuelve a intentarlo más tarde."
+
+msgid "That is not your password."
+msgstr "Esa no es tu contraseña."
+
+msgid "Confirm your email address"
+msgstr "Confirma tu dirección de correo"
+
+msgid ""
+"Your account comes from the previous version of this site, which never "
+"confirmed email addresses."
+msgstr ""
+"Tu cuenta viene de la versión anterior de este sitio, que nunca "
+"confirmaba las direcciones de correo."
+
+msgid ""
+"Your account has no email address yet. Add one on your account page, then"
+" follow the link we mail to it."
+msgstr ""
+"Tu cuenta aún no tiene dirección de correo. Añade una en la página de tu "
+"cuenta y sigue el enlace que le enviaremos."
+
+#, python-format
+msgid ""
+"Changing your address, connecting other accounts, creating tokens that "
+"can write and publishing wait until you confirm that %(email)s is yours."
+msgstr ""
+"Cambiar tu dirección, conectar otras cuentas, crear tokens que puedan "
+"escribir y publicar esperan a que confirmes que %(email)s es tuya."
+
+msgid ""
+"Follow the link in the email we sent you, then sign in again. If it did "
+"not arrive, or no longer works, ask for a new one."
+msgstr ""
+"Sigue el enlace del correo que te enviamos y vuelve a iniciar sesión. Si "
+"no te ha llegado, o ya no funciona, pide uno nuevo."
+
+msgid "Send me a new link"
+msgstr "Envíame un enlace nuevo"
+
+msgid "Back"
+msgstr "Volver"
+
+msgid ""
+"This site does not mail confirmation links. Ask an administrator to "
+"confirm your address."
+msgstr ""
+"Este sitio no envía enlaces de confirmación. Pide a un administrador que "
+"confirme tu dirección."
+
+#, python-format
+msgid ""
+"Your address %(email)s is not confirmed yet. Changing it, connecting "
+"other accounts, creating tokens that can write and publishing wait until "
+"you follow the link we mailed to it."
+msgstr ""
+"Tu dirección %(email)s aún no está confirmada. Cambiarla, conectar otras "
+"cuentas, crear tokens que puedan escribir y publicar esperan a que sigas "
+"el enlace que le enviamos."
+
+msgid ""
+"Your account has no email address yet. Add one below, then follow the "
+"link we mail to it."
+msgstr ""
+"Tu cuenta aún no tiene dirección de correo. Añade una aquí debajo y sigue"
+" el enlace que le enviaremos."
+
+msgid ""
+"The address you sign in with. A new one needs a recent sign-in, and "
+"applies when you follow the link we mail to it."
+msgstr ""
+"La dirección con la que inicias sesión. Para poner otra necesitas haber "
+"iniciado sesión hace poco, y se aplica cuando sigues el enlace que le "
+"enviamos."
+
+msgid "The address you sign in with. A new one needs a recent sign-in."
+msgstr ""
+"La dirección con la que inicias sesión. Para poner otra necesitas haber "
+"iniciado sesión hace poco."
+
+msgid "Set a password"
+msgstr "Establecer una contraseña"
+
+msgid ""
+"You sign in through another site, and your account has no password of its"
+" own. Set one to sign in with your address too. It needs a recent sign-"
+"in."
+msgstr ""
+"Inicias sesión a través de otro sitio y tu cuenta no tiene contraseña "
+"propia. Establece una para poder entrar también con tu dirección. "
+"Necesitas haber iniciado sesión hace poco."
+
+msgid "Confirm it is you"
+msgstr "Confirma que eres tú"
+
+msgid ""
+"What comes next gives your account a new way in, so it asks for a sign-in"
+" made a moment ago."
+msgstr ""
+"Lo que viene a continuación da a tu cuenta una nueva forma de entrar, así"
+" que pide que hayas iniciado sesión hace un momento."
+
+msgid "or confirm with"
+msgstr "o confirma con"
+
+msgid "Log out and log in again to go on."
+msgstr "Cierra la sesión y vuelve a iniciarla para continuar."
+
 #~ msgid "Email %(email)s is already in use"
 #~ msgstr "El email %(email)s ya esta en uso"
 

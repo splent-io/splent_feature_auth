@@ -97,3 +97,100 @@ def record_logins(app) -> None:
     from flask_login import user_logged_in
 
     user_logged_in.connect(record_login, app)
+
+
+# ── An account carried over confirms its address ─────────────────────────────
+#
+# An account a migration brought from an older site signs in with an address
+# nobody confirmed (models.ORIGIN_LEGACY), whatever AUTH_REQUIRE_VERIFIED_EMAIL
+# says, so the people who used that site keep their way in. Its first sign-in
+# here mails the confirmation link, through the confirmation feature's
+# send_confirmation (services.EMAIL_CONFIRMATION_SERVICE), and until it is
+# followed every page session says so once and the gate of what hands the
+# account over (decorators.verified_email_required) sends it to
+# /account/confirm-email, which mails a new link on request.
+
+#: Where the session remembers that it was told to confirm the address.
+REMINDED = "auth_confirm_reminded"
+
+
+def confirm_carried_over_address(sender, user=None, **_extra):
+    """Mail the confirmation link the first time an account carried over
+    unconfirmed signs in: when no link was ever issued to it. Best effort,
+    like recording the login: a mail that cannot go never stops a sign-in,
+    and the account asks for a new link from the page it is sent to."""
+    if not isinstance(user, User) or user.id is None or not user.is_legacy_unconfirmed:
+        return
+    from splent_io.splent_feature_auth.services import AuthenticationService
+    from splent_io.splent_feature_auth.tokens import EMAIL_CONFIRM, OneTimeTokenService
+
+    try:
+        if OneTimeTokenService().last_issued_at(user.id, EMAIL_CONFIRM) is not None:
+            return
+    except SQLAlchemyError:
+        db.session.rollback()
+        logger.warning("auth: could not look up the links of account %s", user.id)
+        return
+    AuthenticationService().send_confirmation_again(user)
+
+
+def confirm_carried_over_addresses(app) -> None:
+    """Connect confirm_carried_over_address to Flask-Login's user_logged_in
+    for ``app``."""
+    from flask_login import user_logged_in
+
+    user_logged_in.connect(confirm_carried_over_address, app)
+
+
+def remind_to_confirm():
+    """Once a session, the first page an account carried over unconfirmed
+    opens asks it to confirm its address. Only a page (a GET a browser
+    renders), never an asset or a JSON answer, and never the page that
+    already says it."""
+    from flask import flash, request, session
+    from flask_babel import gettext as _
+    from flask_login import current_user
+
+    from splent_framework.managers.static_cache_manager import is_asset_endpoint
+
+    if (
+        request.method != "GET"
+        or request.endpoint in (None, "auth.confirm_email")
+        or is_asset_endpoint(request.endpoint)
+        or session.get(REMINDED)
+        or not session.get("_user_id")
+        or request.accept_mimetypes.best == "application/json"
+    ):
+        return
+    user = current_user
+    if not getattr(user, "is_authenticated", False) or not getattr(
+        user, "is_legacy_unconfirmed", False
+    ):
+        return
+    session[REMINDED] = True
+    if not user.email:
+        # A provider that gave none opened it: there is nothing to confirm
+        # until the owner gives one.
+        flash(
+            _(
+                "Your account has no email address yet. Add one on your "
+                "account page, then confirm it."
+            ),
+            "warning",
+        )
+        return
+    flash(
+        _(
+            "Please confirm your email address, %(email)s. Until you do, "
+            "changing it, connecting other accounts, creating tokens that can "
+            "write and publishing wait for it. Your account page sends you a "
+            "new link.",
+            email=user.email,
+        ),
+        "warning",
+    )
+
+
+def remind_carried_over_accounts(app) -> None:
+    """Run remind_to_confirm before every request of ``app``."""
+    app.before_request(remind_to_confirm)

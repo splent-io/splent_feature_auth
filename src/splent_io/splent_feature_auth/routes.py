@@ -16,18 +16,25 @@ from werkzeug.routing import BuildError
 
 from splent_io.splent_feature_auth import auth_bp
 from splent_io.splent_feature_auth.decorators import (
+    confirm_email_first,
     guest_required,
     login_required,
+    reauthenticate_first,
     role_required,
 )
 from splent_io.splent_feature_auth.forms import (
     ConfirmForm,
     LoginForm,
     MyAccountForm,
+    ReauthenticateForm,
     UserCreateForm,
     UserEditForm,
 )
-from splent_io.splent_feature_auth.models import User
+from splent_io.splent_feature_auth.models import User, canonical_email
+from splent_io.splent_feature_auth.reauth import (
+    mark_authenticated,
+    recently_authenticated,
+)
 from splent_io.splent_feature_auth.services import (
     AccountInUseError,
     AuthenticationService,
@@ -86,6 +93,25 @@ def safe_next_url(candidate) -> str | None:
     if parts.scheme or parts.netloc:
         return None
     return candidate
+
+
+def return_url() -> str | None:
+    """Where a gate sends the reader back to once they have done what it
+    asked (confirmed their address, proved who they are).
+
+    The page itself for a GET. Anything else cannot be repeated by a
+    redirect, so the page of this site the request was sent from, when the
+    browser says which. None when neither is a path safe_next_url accepts.
+    """
+    if request.method == "GET":
+        path = request.full_path
+        return safe_next_url(path[:-1] if path.endswith("?") else path)
+    referrer = urlsplit(request.referrer or "")
+    if referrer.netloc != request.host:
+        return None
+    return safe_next_url(
+        referrer.path + (f"?{referrer.query}" if referrer.query else "")
+    )
 
 
 def _client_address() -> str:
@@ -422,14 +448,33 @@ def _stay_signed_in(user) -> None:
 def my_account():
     user = current_user._get_current_object()
     form = MyAccountForm(obj=user) if request.method == "GET" else MyAccountForm()
+    # An account a provider opened has no password its owner knows, so it
+    # sets one instead of changing it, and proves who it is by a recent
+    # sign-in rather than by a password it never had.
+    if not user.has_usable_password:
+        del form.current_password
     if form.validate_on_submit():
+        moving = canonical_email(form.email.data) != user.email_canonical
+        if moving and user.email and not user.may_act_sensitively():
+            return confirm_email_first(next_url=url_for("auth.my_account"))
+        recent = recently_authenticated()
+        if (
+            not user.has_usable_password
+            and (moving or form.new_password.data)
+            and not recent
+        ):
+            return reauthenticate_first(next_url=url_for("auth.my_account"))
         version = user.session_version
         try:
             authentication_service.change_own_account(
                 user,
                 email=form.email.data,
-                current_password=form.current_password.data or None,
+                current_password=(
+                    form.current_password.data if "current_password" in form else None
+                )
+                or None,
                 new_password=form.new_password.data or None,
+                recently_authenticated=recent,
             )
         except ValueError as exc:
             flash(_(str(exc)), "danger")
@@ -478,3 +523,99 @@ def sign_out_everywhere():
     _stay_signed_in(user)
     flash(_("Every other session of your account was closed."), "success")
     return redirect(url_for("auth.my_account"))
+
+
+# ── Confirming the address before what hands the account over ───────────────
+#
+# Where decorators.confirm_email_first sends an account that may not act
+# sensitively yet (User.may_act_sensitively): one carried over from an older
+# site, whose address nobody confirmed.
+
+
+@auth_bp.route("/account/confirm-email", methods=["GET", "POST"])
+@login_required
+def confirm_email():
+    """Why the account has to confirm its address first, and a button that
+    mails a new link. The confirmation feature decides how often one goes
+    (CONFIRM_EMAIL_RESEND_SECONDS), so pressing it again and again sends one.
+    An account that may act already goes on to where it was heading."""
+    user = current_user._get_current_object()
+    next_url = safe_next_url(request.values.get("next"))
+    if user.may_act_sensitively():
+        return redirect(next_url or url_for("auth.my_account"))
+    form = ConfirmForm()
+    if request.method == "POST":
+        if not form.validate_on_submit():
+            abort(400)
+        if authentication_service.send_confirmation_again(user):
+            flash(
+                _("A new link is on its way to %(email)s.", email=user.email),
+                "success",
+            )
+        else:
+            flash(
+                _(
+                    "No new link was sent: one went out a few minutes ago, or "
+                    "mail cannot be sent right now. Check your inbox, and the "
+                    "spam folder, or try again later."
+                ),
+                "info",
+            )
+        return redirect(url_for("auth.confirm_email", next=next_url))
+    return render_template(
+        "auth/confirm_email.html",
+        form=form,
+        user=user,
+        next_url=next_url,
+        confirms_addresses=email_confirmation_installed(),
+    )
+
+
+# ── Proving who you are again ────────────────────────────────────────────────
+#
+# Where decorators.reauthenticate_first sends a session that has to prove who
+# it is before what opens the account another way (see reauth.py).
+
+
+@auth_bp.route("/account/reauthenticate", methods=["GET", "POST"])
+@login_required
+def reauthenticate():
+    """Prove who you are again: the password, for an account that has one,
+    or another way a feature offers in the auth.reauthenticate.methods slot
+    (a provider the account signs in with). Throttled like the login, on
+    the same budget, so it is no way around the login's.
+    """
+    user = current_user._get_current_object()
+    form = ReauthenticateForm()
+    form.next.data = safe_next_url(form.next.data) or safe_next_url(
+        request.args.get("next")
+    )
+    error = None
+    status = 200
+    if request.method == "POST" and user.has_usable_password:
+        if not form.validate_on_submit():
+            abort(400)
+        client = _client_address()
+        account = f"user:{user.id}"
+        address_key = bucket_key("address", client, account)
+        account_key = bucket_key("account", account)
+        retry_after = login_source_throttle.retry_after(
+            bucket_key("source", client)
+        ) or login_address_throttle.retry_after(address_key)
+        if retry_after:
+            error = _("Too many failed attempts. Wait a few minutes and try again.")
+            status = 429
+        elif user.check_password(form.password.data):
+            login_address_throttle.clear(address_key)
+            login_account_throttle.clear(account_key)
+            mark_authenticated()
+            return redirect(form.next.data or url_for("auth.my_account"))
+        else:
+            login_address_throttle.record_failure(address_key)
+            login_account_throttle.record_failure(account_key)
+            error = _("That is not your password.")
+            status = 400
+    return (
+        render_template("auth/reauthenticate.html", form=form, user=user, error=error),
+        status,
+    )

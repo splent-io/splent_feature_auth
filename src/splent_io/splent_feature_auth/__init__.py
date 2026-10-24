@@ -33,10 +33,23 @@ def init_feature(app):
     announce_account_deletions()
     # Every login, whoever makes it, starts a new server-side session, so an
     # id planted before it never becomes a signed-in session.
-    from .lifecycle import record_logins, rotate_sessions_at_login
+    from .lifecycle import (
+        confirm_carried_over_addresses,
+        record_logins,
+        remind_carried_over_accounts,
+        rotate_sessions_at_login,
+    )
+    from .reauth import stamp_logins
 
     rotate_sessions_at_login(app)
     record_logins(app)
+    # ...and counts as a recent sign-in for what asks for one (reauth.py).
+    stamp_logins(app)
+    # An account carried over from an older site is mailed its confirmation
+    # link when it first signs in, and reminded once a session until it
+    # follows it.
+    confirm_carried_over_addresses(app)
+    remind_carried_over_accounts(app)
 
     # Admin-configurable behaviour (framework renders the panel from this
     # schema). Both hooks render per request, so the panel value takes effect
@@ -148,6 +161,8 @@ def _register_menus():
         icon="user",
         section="account",
         order=50,
+        badge=_unconfirmed_badge,
+        match=("auth.my_account", "auth.confirm_email", "auth.reauthenticate"),
     )
     register_menu_item(
         "logout",
@@ -186,6 +201,14 @@ def _register_menus():
         section="account",
         order=900,
     )
+
+
+def _unconfirmed_badge():
+    """One thing to do on My account, for an account carried over whose
+    address nobody confirmed yet (it says so there, with a new link)."""
+    from flask_login import current_user
+
+    return 1 if getattr(current_user, "is_legacy_unconfirmed", False) else None
 
 
 def inject_context_vars(app):

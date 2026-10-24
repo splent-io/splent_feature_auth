@@ -173,12 +173,28 @@ class MyAccountForm(FlaskForm):
 
     def validate(self, extra_validators=None):
         ok = super().validate(extra_validators)
-        if self.new_password.data and not self.current_password.data:
+        # An account without a password of its own has no current one to
+        # type: the page drops the box, and a recent sign-in stands for it.
+        if (
+            "current_password" in self
+            and self.new_password.data
+            and not self.current_password.data
+        ):
             self.current_password.errors.append(
                 _l("Type your current password to change it.")
             )
             ok = False
         return ok
+
+
+class ReauthenticateForm(FlaskForm):
+    """The password again, to prove who is at the keyboard (reauth.py)."""
+
+    password = PasswordField(_l("Password"), validators=[DataRequired()])
+    # Where the reader was heading when a gate sent them here, carried in
+    # the form so a mistyped password does not lose it.
+    next = HiddenField()
+    submit = SubmitField(_l("Confirm"))
 
 
 class ConfirmForm(FlaskForm):

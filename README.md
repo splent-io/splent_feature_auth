@@ -223,6 +223,90 @@ where nothing could confirm it. `AUTH_MIGRATION_INACTIVE_ACCOUNTS`
 the table when two accounts would share a canonical address, naming them.
 The downgrade puts `active` back from the two columns.
 
+## Where an account came from
+
+`account_origin` says where the account was opened: `local` (sign-up, the
+accounts screen, the terminal), a provider's name (`orcid`, `github`, passed
+to `create_user` as `provider` or `account_origin`), or `legacy_v2`, an
+account a migration carried over from an older site. Accounts that predate
+the column have none. `email_verified_via` says what proved the address:
+`confirmemail` (a link), `reset` (a reset link reached it), `admin`, a
+provider's name, or what a migration found (`legacy_reset`,
+`legacy_github`). `has_usable_password` is false for an account whose
+password nobody knows, one a provider opened (`create_user(...,
+usable_password=False)`, `User.set_unusable_password()`); setting a password
+anywhere makes it true. The migration `auth0006_account_origin` adds the
+three columns, with no origin and no proof for the accounts that exist, and
+a usable password.
+
+## Accounts carried over from an older site
+
+An account with `account_origin = "legacy_v2"` and no `email_verified_at`
+(`User.is_legacy_unconfirmed`) signs in whatever `AUTH_REQUIRE_VERIFIED_EMAIL`
+says: the older site never confirmed an address, and keeping them out would
+shut out everyone whose mail does not arrive. Instead:
+
+- its first sign-in mails the confirmation link, through the confirmation
+  feature's `send_confirmation` (auth imports no such feature);
+- the first page of every session asks it to confirm, and My account says
+  so, with a button for a new link, and a badge on its menu entry;
+- what would hand the account over waits for the link:
+  `User.may_act_sensitively()` is false until then. The gate is
+  `decorators.verified_email_required`, or `confirm_email_first()` inside a
+  view. A browser is sent to `/account/confirm-email`, which mails a new
+  link on request (the confirmation feature decides how often) and comes
+  back afterwards; a JSON caller gets a 403 with
+  `{"code": "email_unconfirmed", "confirm_url": ...}`.
+
+```python
+from splent_io.splent_feature_auth.decorators import (
+    confirm_email_first,
+    verified_email_required,
+)
+
+
+@dataset_bp.route("/dataset/<int:dataset_id>/publish", methods=["POST"])
+@verified_email_required
+def publish(dataset_id):
+    ...
+
+
+# or, where only one branch is sensitive
+if publishing and not current_user.may_act_sensitively():
+    return confirm_email_first(json=True)
+```
+
+auth itself guards a new address on My account. The tokens such an account
+already holds keep working: the API checks a token, not its owner's
+address. An account opened here behaves as before: `may_act_sensitively()`
+is true once its address is confirmed, and true where the product signs in
+unverified accounts.
+
+The migration that brings the accounts calls
+`AuthenticationService.record_legacy_proof(user, proof, proved_at)` for each
+one it can prove from the older site's data (`VERIFIED_BY_LEGACY_RESET`,
+`VERIFIED_BY_LEGACY_GITHUB`, with the moment of the proof). It refuses any
+other proof and any account that was not carried over, keeps the first
+proof, and commits unless passed `commit=False`.
+
+## A recent sign-in
+
+Linking a provider account and setting a first password give the account a
+new way in, so they ask for a sign-in made less than `AUTH_REAUTH_SECONDS`
+(900) ago. Every login stamps the session (`reauth.SESSION_KEY`); a session
+restored from a "Remember me" cookie has no stamp. The gate is
+`decorators.recent_login_required`, or `reauthenticate_first()` inside a
+view, which send the browser to `/account/reauthenticate` (a JSON caller
+gets a 401 with `{"code": "reauthentication_required"}`) and back. That page
+asks for the password, on the login's own throttle, and other features add
+other ways in its `auth.reauthenticate.methods` slot (identities offers the
+providers the account signs in with). `reauth.recently_authenticated()`
+answers the question, and `reauth.mark_authenticated()` records a proof.
+
+An account without a usable password sees "Set a password" on My account,
+with no current password to type: a recent sign-in stands for it there, for
+a new password and for a new address.
+
 ## Pages that hold a token
 
 `tokens.keep_token_private(response)` is for a page whose address carries a
@@ -235,7 +319,8 @@ it sets one. A feature calls it from an `after_request` of its blueprint.
 ## A new address
 
 My account asks for the current password to set a new address, as it does
-for a new password. Where the product confirms addresses the new one waits
+for a new password (a recent sign-in, for an account without a password of
+its own). Where the product confirms addresses the new one waits
 in `pending_email`: auth calls the confirmation feature's
 `send_email_change(user, old_email)`, which mails a link to the new address
 and a notice to the old one, and the account keeps signing in with its

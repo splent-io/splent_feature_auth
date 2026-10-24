@@ -24,6 +24,22 @@
     {% endfor %}
 {% endwith %}
 
+{% if user.is_legacy_unconfirmed %}
+{# An account carried over from an older site, whose address nobody
+   confirmed. It signs in, and what hands it over waits for the link. #}
+<div class="alert alert-warning" role="status" data-unconfirmed-email>
+    {% if user.email %}
+    <p class="mb-2">{{ _('Your address %(email)s is not confirmed yet. Changing it, connecting other accounts, creating tokens that can write and publishing wait until you follow the link we mailed to it.', email=user.email) }}</p>
+    <form method="post" action="{{ url_for('auth.confirm_email', next=url_for('auth.my_account')) }}" class="mb-0">
+        {{ confirm_form.hidden_tag() }}
+        <button type="submit" class="btn btn-sm btn-primary">{{ _('Send me a new link') }}</button>
+    </form>
+    {% else %}
+    <p class="mb-0">{{ _('Your account has no email address yet. Add one below, then follow the link we mail to it.') }}</p>
+    {% endif %}
+</div>
+{% endif %}
+
 <form method="post" novalidate>
     {{ form.hidden_tag() }}
 
@@ -32,7 +48,11 @@
             {{ form.email.label(class="form-label fw-semibold") }}
             {{ form.email(class="form-control", autocomplete="username") }}
             {% for error in form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            {% if user.has_usable_password %}
             <div class="form-text">{% if confirms_addresses %}{{ _('The address you sign in with. A new one needs your current password, and applies when you follow the link we mail to it.') }}{% else %}{{ _('The address you sign in with. A new one needs your current password.') }}{% endif %}</div>
+            {% else %}
+            <div class="form-text">{% if confirms_addresses %}{{ _('The address you sign in with. A new one needs a recent sign-in, and applies when you follow the link we mail to it.') }}{% else %}{{ _('The address you sign in with. A new one needs a recent sign-in.') }}{% endif %}</div>
+            {% endif %}
             {% if user.pending_email %}
             <div class="alert alert-info mt-2 mb-0" role="status" data-pending-email>
                 {{ _('Waiting for %(email)s to be confirmed. Follow the link we mailed to it.', email=user.pending_email) }}
@@ -41,15 +61,24 @@
         </div>
     </div>
 
-    <h2 class="h5 mt-4 mb-3">{{ _('Change your password') }}</h2>
+    {% if user.has_usable_password %}
+    <h2 class="h5 mt-4 mb-3" id="password">{{ _('Change your password') }}</h2>
+    {% else %}
+    {# An account a provider opened has no password of its own. It sets one
+       here, after a recent sign-in, and can then disconnect the provider. #}
+    <h2 class="h5 mt-4 mb-3" id="password">{{ _('Set a password') }}</h2>
+    <p class="text-muted" data-no-password>{{ _('You sign in through another site, and your account has no password of its own. Set one to sign in with your address too. It needs a recent sign-in.') }}</p>
+    {% endif %}
 
     <div class="row">
+        {% if 'current_password' in form %}
         <div class="col-md-4 mb-3">
             {{ form.current_password.label(class="form-label fw-semibold") }}
             {{ form.current_password(class="form-control", autocomplete="current-password") }}
             <div class="form-text">{{ form.current_password.description }}</div>
             {% for error in form.current_password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
         </div>
+        {% endif %}
         <div class="col-md-4 mb-3">
             {{ form.new_password.label(class="form-label fw-semibold") }}
             {{ form.new_password(class="form-control", autocomplete="new-password") }}

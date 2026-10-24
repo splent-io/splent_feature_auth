@@ -1,10 +1,11 @@
+import secrets
 import unicodedata
 from datetime import datetime, timezone
 
 from flask import current_app, has_app_context
 from flask_login import UserMixin
 import pytz
-from sqlalchemy import and_, event
+from sqlalchemy import and_, event, or_
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import validates
@@ -22,6 +23,27 @@ ROLES = ("admin", "staff", "user")
 # where the contract is described). Here because whether an unconfirmed
 # account may sign in is a question the model answers.
 EMAIL_CONFIRMATION_SERVICE = "ConfirmemailService"
+
+# Where an account came from (User.account_origin). An account opened
+# through a provider carries the provider's name ("orcid", "github").
+ORIGIN_LOCAL = "local"
+# Carried over from an older site whose addresses nobody confirmed. Such an
+# account signs in, and confirms its address before what hands it over
+# (User.may_act_sensitively).
+ORIGIN_LEGACY = "legacy_v2"
+
+# How an address was proved (User.email_verified_via). A provider that
+# vouched for it is recorded by its name ("orcid", "github").
+VERIFIED_BY_LINK = "confirmemail"
+VERIFIED_BY_RESET = "reset"
+VERIFIED_BY_ADMIN = "admin"
+# What a migration found for an account carried over (see
+# services.record_legacy_proof): a reset link of the older site mailed to
+# the address and followed, or a GitHub account with the same address,
+# which GitHub only hands out verified.
+VERIFIED_BY_LEGACY_RESET = "legacy_reset"
+VERIFIED_BY_LEGACY_GITHUB = "legacy_github"
+LEGACY_PROOFS = (VERIFIED_BY_LEGACY_RESET, VERIFIED_BY_LEGACY_GITHUB)
 
 
 def utcnow() -> datetime:
@@ -95,10 +117,21 @@ class User(db.Model, UserMixin):
         provider sign-ins create theirs unverified (services.create_user).
 
     ``active`` is what sign-in reads: not switched off, and verified unless
-    the product signs in unverified accounts (email_verification_required).
-    It stays writable for the code written when it was a column: True opens
+    the product signs in unverified accounts (email_verification_required)
+    or the account was carried over from an older site (ORIGIN_LEGACY). It
+    stays writable for the code written when it was a column: True opens
     the account (switched on, and verified if it was not), False switches it
     off. New code calls enable(), disable() and mark_email_verified().
+
+    ``account_origin`` says where the account came from: opened here
+    (ORIGIN_LOCAL), through a provider (its name), or carried over
+    (ORIGIN_LEGACY). None for the accounts that predate the column.
+    ``email_verified_via`` says how the address was proved (VERIFIED_BY_*),
+    or None when nobody recorded it.
+
+    ``has_usable_password`` is False for an account whose password nobody
+    knows (one opened through a provider), so the last provider it signs in
+    with cannot be taken away from it. Setting a password makes it True.
 
     ``session_version`` is part of the id every session and remember-me
     cookie carries (get_id), so raising it ends them all. A new password, a
@@ -128,7 +161,12 @@ class User(db.Model, UserMixin):
         db.DateTime, nullable=False, default=lambda: datetime.now(pytz.utc)
     )
     email_verified_at = db.Column(db.DateTime, nullable=True)
+    email_verified_via = db.Column(db.String(32), nullable=True)
     disabled_at = db.Column(db.DateTime, nullable=True)
+    account_origin = db.Column(db.String(32), nullable=True, default=ORIGIN_LOCAL)
+    has_usable_password = db.Column(
+        db.Boolean, nullable=False, default=True, server_default=db.true()
+    )
     last_login_at = db.Column(db.DateTime, nullable=True)
     password_changed_at = db.Column(db.DateTime, nullable=True)
     session_version = db.Column(
@@ -148,8 +186,11 @@ class User(db.Model, UserMixin):
         if "email_verified_at" not in kwargs and "active" not in kwargs:
             kwargs["email_verified_at"] = utcnow()
         password = kwargs.pop("password", None)
+        usable = kwargs.pop("has_usable_password", True)
         super().__init__(**kwargs)
-        if password is not None:
+        if usable is False:
+            self.set_unusable_password()
+        elif password is not None:
             self.set_password(password)
 
     def __repr__(self):
@@ -166,7 +207,11 @@ class User(db.Model, UserMixin):
     def active(self) -> bool:
         if self.disabled_at is not None:
             return False
-        return self.email_verified_at is not None or not email_verification_required()
+        return (
+            self.email_verified_at is not None
+            or self.is_legacy
+            or not email_verification_required()
+        )
 
     @active.setter
     def active(self, value) -> None:
@@ -180,7 +225,13 @@ class User(db.Model, UserMixin):
     @active.expression
     def active(cls):
         if email_verification_required():
-            return and_(cls.disabled_at.is_(None), cls.email_verified_at.isnot(None))
+            return and_(
+                cls.disabled_at.is_(None),
+                or_(
+                    cls.email_verified_at.isnot(None),
+                    cls.account_origin == ORIGIN_LEGACY,
+                ),
+            )
         return cls.disabled_at.is_(None)
 
     @property
@@ -198,8 +249,37 @@ class User(db.Model, UserMixin):
         return (
             self.disabled_at is None
             and self.email_verified_at is None
+            and not self.is_legacy
             and email_verification_required()
         )
+
+    @property
+    def is_legacy(self) -> bool:
+        """Carried over from an older site (ORIGIN_LEGACY)."""
+        return self.account_origin == ORIGIN_LEGACY
+
+    @property
+    def is_legacy_unconfirmed(self) -> bool:
+        """Carried over from an older site, and nobody has confirmed its
+        address since. It signs in, and confirms the address before what
+        may_act_sensitively guards."""
+        return self.is_legacy and self.email_verified_at is None
+
+    def may_act_sensitively(self) -> bool:
+        """Whether the account may do what hands it, or what it publishes,
+        to someone else: change its address, link or unlink a provider
+        account, create a token that writes, publish.
+
+        Yes once its address is confirmed, and yes for an unconfirmed one
+        where the product signs in unverified accounts (nothing could
+        confirm it), unless it was carried over from an older site: those
+        sign in unconfirmed whatever the product says, and confirm their
+        address first. The gate that asks it is
+        decorators.verified_email_required.
+        """
+        if self.email_verified_at is not None:
+            return True
+        return not self.is_legacy and not email_verification_required()
 
     def enable(self) -> None:
         self.disabled_at = None
@@ -210,9 +290,19 @@ class User(db.Model, UserMixin):
         if self.disabled_at is None:
             self.disabled_at = utcnow()
 
-    def mark_email_verified(self) -> None:
+    def mark_email_verified(self, via: str | None = None, at=None) -> None:
+        """Record that the owner proved the address, ``via`` what
+        (VERIFIED_BY_*, or a provider's name) and ``at`` when (now unless
+        said). An address already proved keeps its first proof."""
         if self.email_verified_at is None:
-            self.email_verified_at = utcnow()
+            self.email_verified_at = at or utcnow()
+            self.email_verified_via = via
+
+    def forget_email_verification(self) -> None:
+        """The address is no longer known to be the owner's (a new one that
+        nobody confirmed, an administrator's say-so)."""
+        self.email_verified_at = None
+        self.email_verified_via = None
 
     def revoke_sessions(self) -> None:
         """End every session and remember-me cookie of the account."""
@@ -237,8 +327,17 @@ class User(db.Model, UserMixin):
         changing = bool(self.password)
         self.password = generate_password_hash(password)
         self.password_changed_at = utcnow()
+        self.has_usable_password = True
         if changing:
             self.revoke_sessions()
+
+    def set_unusable_password(self) -> None:
+        """Give the account a password nobody knows, for one that signs in
+        through a provider. Its owner sets one of their own later (My
+        account, a reset link), and until then the last provider it signs in
+        with cannot be disconnected."""
+        self.password = generate_password_hash(secrets.token_urlsafe(32))
+        self.has_usable_password = False
 
     def check_password(self, password):
         # A row written past this model (an INSERT by hand, an import, an

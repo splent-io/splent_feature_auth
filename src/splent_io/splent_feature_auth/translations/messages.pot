@@ -343,3 +343,122 @@ msgstr ""
 msgid "Waiting for %(email)s to be confirmed. Follow the link we mailed to it."
 msgstr ""
 
+#, python-format
+msgid ""
+"Confirm your email address first. Follow the link we mailed to %(email)s,"
+" or ask for a new one."
+msgstr ""
+
+msgid "For your security, confirm it is you to go on."
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
+msgid ""
+"Your account has no email address yet. Add one on your account page, then"
+" confirm it."
+msgstr ""
+
+#, python-format
+msgid ""
+"Please confirm your email address, %(email)s. Until you do, changing it, "
+"connecting other accounts, creating tokens that can write and publishing "
+"wait for it. Your account page sends you a new link."
+msgstr ""
+
+msgid ""
+"This password has appeared in a data breach, so it is among the first "
+"ones tried against any account. Choose another."
+msgstr ""
+
+#, python-format
+msgid "A new link is on its way to %(email)s."
+msgstr ""
+
+msgid ""
+"No new link was sent: one went out a few minutes ago, or mail cannot be "
+"sent right now. Check your inbox, and the spam folder, or try again "
+"later."
+msgstr ""
+
+msgid "That is not your password."
+msgstr ""
+
+msgid "Confirm your email address"
+msgstr ""
+
+msgid ""
+"Your account comes from the previous version of this site, which never "
+"confirmed email addresses."
+msgstr ""
+
+msgid ""
+"Your account has no email address yet. Add one on your account page, then"
+" follow the link we mail to it."
+msgstr ""
+
+#, python-format
+msgid ""
+"Changing your address, connecting other accounts, creating tokens that "
+"can write and publishing wait until you confirm that %(email)s is yours."
+msgstr ""
+
+msgid ""
+"Follow the link in the email we sent you, then sign in again. If it did "
+"not arrive, or no longer works, ask for a new one."
+msgstr ""
+
+msgid "Send me a new link"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid ""
+"This site does not mail confirmation links. Ask an administrator to "
+"confirm your address."
+msgstr ""
+
+#, python-format
+msgid ""
+"Your address %(email)s is not confirmed yet. Changing it, connecting "
+"other accounts, creating tokens that can write and publishing wait until "
+"you follow the link we mailed to it."
+msgstr ""
+
+msgid ""
+"Your account has no email address yet. Add one below, then follow the "
+"link we mail to it."
+msgstr ""
+
+msgid ""
+"The address you sign in with. A new one needs a recent sign-in, and "
+"applies when you follow the link we mail to it."
+msgstr ""
+
+msgid "The address you sign in with. A new one needs a recent sign-in."
+msgstr ""
+
+msgid "Set a password"
+msgstr ""
+
+msgid ""
+"You sign in through another site, and your account has no password of its"
+" own. Set one to sign in with your address too. It needs a recent sign-"
+"in."
+msgstr ""
+
+msgid "Confirm it is you"
+msgstr ""
+
+msgid ""
+"What comes next gives your account a new way in, so it asks for a sign-in"
+" made a moment ago."
+msgstr ""
+
+msgid "or confirm with"
+msgstr ""
+
+msgid "Log out and log in again to go on."
+msgstr ""

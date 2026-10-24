@@ -10,8 +10,12 @@ class UserRepository(BaseRepository):
 
     def create(self, commit: bool = True, **kwargs):
         password = kwargs.pop("password")
+        usable = kwargs.pop("has_usable_password", True)
         instance = self.model(**kwargs)
-        instance.set_password(password)
+        if usable is False:
+            instance.set_unusable_password()
+        else:
+            instance.set_password(password)
         self.session.add(instance)
         if commit:
             self.session.commit()

@@ -1,5 +1,6 @@
 import os
 import re
+from datetime import timezone
 
 from flask import current_app
 from flask_login import login_user, current_user
@@ -7,6 +8,12 @@ from sqlalchemy.exc import IntegrityError
 
 from splent_io.splent_feature_auth.models import (
     EMAIL_CONFIRMATION_SERVICE,
+    LEGACY_PROOFS,
+    ORIGIN_LEGACY,
+    ORIGIN_LOCAL,
+    VERIFIED_BY_ADMIN,
+    VERIFIED_BY_LINK,
+    VERIFIED_BY_RESET,
     User,
     canonical_email,
     email_verification_required,
@@ -150,11 +157,25 @@ class AuthenticationService(BaseService):
         its confirmation where addresses are confirmed and switched off
         where nothing could confirm it. ``email_verified`` also travels on
         with the signal, for its listeners.
+
+        Three more say what nobody else knows, and are not passed on:
+        ``account_origin`` (where the account came from: models.ORIGIN_LOCAL
+        unless said, or the ``provider`` the caller names, which does travel
+        on), ``email_verified_via`` (what proved a verified address) and
+        ``usable_password`` (False for an account whose password nobody
+        knows, one a provider opened).
         """
         try:
             email = kwargs.pop("email", None)
             password = kwargs.pop("password", None)
             active = kwargs.pop("active", None)
+            origin = (
+                kwargs.pop("account_origin", None)
+                or kwargs.get("provider")
+                or ORIGIN_LOCAL
+            )
+            via = kwargs.pop("email_verified_via", None)
+            usable = kwargs.pop("usable_password", True) is not False
             verified = kwargs.get("email_verified") is True or active is True
 
             if not email:
@@ -166,6 +187,9 @@ class AuthenticationService(BaseService):
                 "email": email,
                 "password": password,
                 "email_verified_at": utcnow() if verified else None,
+                "email_verified_via": via if verified else None,
+                "account_origin": origin,
+                "has_usable_password": usable,
                 # Least privilege unless the caller says otherwise; public
                 # signup and SSO flows must never mint privileged accounts.
                 "role": kwargs.pop("role", None) or "user",
@@ -207,6 +231,7 @@ class AuthenticationService(BaseService):
                 password=password,
                 role=role,
                 email_verified_at=now,
+                email_verified_via=VERIFIED_BY_ADMIN,
                 disabled_at=None if active else now,
             )
         except Exception:
@@ -245,9 +270,9 @@ class AuthenticationService(BaseService):
             else:
                 user.disable()
             if email_verified is True:
-                user.mark_email_verified()
+                user.mark_email_verified(via=VERIFIED_BY_ADMIN)
             elif email_verified is False:
-                user.email_verified_at = None
+                user.forget_email_verification()
             if changing_email:
                 user.pending_email = None
                 user.revoke_sessions()
@@ -267,13 +292,21 @@ class AuthenticationService(BaseService):
         email: str,
         current_password: str | None = None,
         new_password: str | None = None,
+        recently_authenticated: bool = False,
     ) -> User:
         """What a person may change about their own account.
 
         Never the role and never the switch: an account cannot promote
         itself. A new password and a new address both cost the current
         password, so a session left open on a shared machine cannot be
-        turned into a permanent hold on the account.
+        turned into a permanent hold on the account. An account without a
+        password of its own (has_usable_password) has none to type, and
+        pays with a sign-in made a moment ago instead
+        (``recently_authenticated``, see reauth.py).
+
+        An account that may not act sensitively yet (one carried over whose
+        address nobody confirmed) keeps its address until it confirms it.
+        One with no address at all may give itself one.
 
         A new address is not applied here when the product confirms
         addresses: it waits in ``pending_email``, the confirmation feature
@@ -290,8 +323,14 @@ class AuthenticationService(BaseService):
         moving = canonical_email(email) != user.email_canonical
         if moving and not self.is_email_available(email):
             raise ValueError("That email already has an account.")
-        if (new_password or moving) and not user.check_password(current_password or ""):
-            raise ValueError("The current password is not right.")
+        if new_password or moving:
+            if user.has_usable_password:
+                if not user.check_password(current_password or ""):
+                    raise ValueError("The current password is not right.")
+            elif not recently_authenticated:
+                raise ValueError("Sign in again to set a password or a new address.")
+        if moving and user.email and not user.may_act_sensitively():
+            raise ValueError("Confirm your email address before changing it.")
         old_email = user.email
         confirm = moving and email_confirmation_installed()
         try:
@@ -300,7 +339,7 @@ class AuthenticationService(BaseService):
             elif moving:
                 user.email = email
                 user.pending_email = None
-                user.email_verified_at = None
+                user.forget_email_verification()
                 user.revoke_sessions()
             else:
                 user.email = email
@@ -374,6 +413,7 @@ class AuthenticationService(BaseService):
             user.email = new
             user.pending_email = None
             user.email_verified_at = utcnow()
+            user.email_verified_via = VERIFIED_BY_LINK
             user.revoke_sessions()
             self.tokens.revoke(user.id, PASSWORD_RESET)
             self.tokens.revoke(user.id, EMAIL_CONFIRM)
@@ -434,7 +474,7 @@ class AuthenticationService(BaseService):
                 session.rollback()
                 return None
             user.set_password(password)
-            user.mark_email_verified()
+            user.mark_email_verified(via=VERIFIED_BY_RESET)
             session.commit()
             return user
         except Exception:
@@ -460,7 +500,7 @@ class AuthenticationService(BaseService):
                 session.rollback()
                 return None
             if not user.is_email_verified:
-                user.mark_email_verified()
+                user.mark_email_verified(via=VERIFIED_BY_LINK)
                 user.revoke_sessions()
             session.commit()
             return user
@@ -485,6 +525,62 @@ class AuthenticationService(BaseService):
         except Exception:
             current_app.logger.exception("auth: could not ask for a new confirmation")
             return False
+
+    # ── Accounts carried over from an older site ─────────────────────────
+    #
+    # A migration writes them with account_origin = ORIGIN_LEGACY and no
+    # email_verified_at: nobody knows whether the address is the owner's.
+    # They sign in, the first sign-in mails the confirmation link (see
+    # lifecycle.confirm_carried_over_address), and what hands the account
+    # over waits for it (User.may_act_sensitively). What the migration can
+    # prove from the older site's data confirms the address at once.
+
+    def record_legacy_proof(
+        self, user: User, proof: str, proved_at, *, commit: bool = True
+    ) -> User:
+        """Confirm the address of an account carried over, by ``proof``.
+
+        ``proof`` is VERIFIED_BY_LEGACY_RESET (a reset link of the older
+        site, mailed to exactly this address, was followed) or
+        VERIFIED_BY_LEGACY_GITHUB (the account's GitHub identity has exactly
+        this address, and GitHub only hands out verified ones). ``proved_at``
+        is when that happened, and becomes email_verified_at, in UTC. An
+        address confirmed already keeps its first proof.
+
+        Raises ValueError for any other proof, a missing date, or an account
+        that was not carried over (ORIGIN_LEGACY). Commits unless told not
+        to, so a migration can record many in one transaction.
+        """
+        if proof not in LEGACY_PROOFS:
+            raise ValueError(
+                f"{proof!r} is not a proof of an address carried over. Use "
+                f"one of {', '.join(LEGACY_PROOFS)}."
+            )
+        if proved_at is None:
+            raise ValueError("A proof needs the moment it was made.")
+        if user.account_origin != ORIGIN_LEGACY:
+            raise ValueError(
+                f"Account {user.id} was not carried over ({ORIGIN_LEGACY}), so "
+                "nothing found in an older site proves its address."
+            )
+        if proved_at.tzinfo is not None:
+            proved_at = proved_at.astimezone(timezone.utc).replace(tzinfo=None)
+        try:
+            user.mark_email_verified(via=proof, at=proved_at)
+            if commit:
+                self.repository.session.commit()
+            else:
+                self.repository.session.flush()
+        except Exception:
+            self.repository.session.rollback()
+            raise
+        return user
+
+    def may_act_sensitively(self, user: User | None) -> bool:
+        """Whether ``user`` may change its address, link or unlink a provider,
+        create a token that writes or publish (User.may_act_sensitively).
+        False for nobody."""
+        return user is not None and user.may_act_sensitively()
 
     def delete_account(self, user: User) -> None:
         """Remove an account for good.

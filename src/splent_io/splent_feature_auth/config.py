@@ -17,6 +17,7 @@ from splent_io.splent_feature_auth.passwords import (
     MAX_LENGTH,
     MIN_LENGTH_FLOOR,
 )
+from splent_io.splent_feature_auth.reauth import DEFAULT_REAUTH_SECONDS
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +99,13 @@ def inject_config(app):
             "AUTH_PASSWORD_BREACH_TIMEOUT": _seconds(
                 os.getenv("AUTH_PASSWORD_BREACH_TIMEOUT"), BREACH_TIMEOUT
             ),
+            # Seconds a sign-in counts as recent for what asks for one
+            # (linking a provider account, setting a first password; see
+            # reauth.py). After that, the account proves who it is again.
+            "AUTH_REAUTH_SECONDS": _whole(
+                os.getenv("AUTH_REAUTH_SECONDS"), DEFAULT_REAUTH_SECONDS
+            )
+            or DEFAULT_REAUTH_SECONDS,
             # Whether an account whose address nobody confirmed is kept out
             # (models.email_verification_required). None, the default, keeps
             # it out exactly when a feature that confirms addresses is

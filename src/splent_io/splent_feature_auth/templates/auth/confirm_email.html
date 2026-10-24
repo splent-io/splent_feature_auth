@@ -1,0 +1,53 @@
+{% extends shell('app') %}
+
+{% block title %}{{ _('Confirm your email address') }}{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('auth.my_account') }}">{{ _('My account') }}</a></li>
+        <li class="breadcrumb-item active">{{ _('Confirm your email address') }}</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+<h1 class="h2 mb-4"><b>{{ _('Confirm your email address') }}</b></h1>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endwith %}
+
+<div class="row">
+    <div class="col-lg-8" data-confirm-email>
+        {% if user.is_legacy %}
+        <p>{{ _('Your account comes from the previous version of this site, which never confirmed email addresses.') }}</p>
+        {% endif %}
+        {% if not user.email %}
+        <p>{{ _('Your account has no email address yet. Add one on your account page, then follow the link we mail to it.') }}</p>
+        <a class="btn btn-primary" href="{{ url_for('auth.my_account') }}">{{ _('My account') }}</a>
+        {% else %}
+        <p>{{ _('Changing your address, connecting other accounts, creating tokens that can write and publishing wait until you confirm that %(email)s is yours.', email=user.email) }}</p>
+        {% if confirms_addresses %}
+        {# The confirmation feature decides how often a link goes, so pressing
+           this again and again mails one. #}
+        <p>{{ _('Follow the link in the email we sent you, then sign in again. If it did not arrive, or no longer works, ask for a new one.') }}</p>
+        <form method="post" action="{{ url_for('auth.confirm_email', next=next_url) if next_url else url_for('auth.confirm_email') }}">
+            {{ form.hidden_tag() }}
+            <button type="submit" class="btn btn-primary">{{ _('Send me a new link') }}</button>
+            {% if next_url %}<a class="btn btn-link" href="{{ next_url }}">{{ _('Back') }}</a>{% endif %}
+        </form>
+        {% else %}
+        <p>{{ _('This site does not mail confirmation links. Ask an administrator to confirm your address.') }}</p>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
