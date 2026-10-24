@@ -7,7 +7,7 @@ own rule, so a terminal could set a password the pages refused, and a
 product that wanted longer passwords had to patch every form that asks for
 one.
 
-Two settings, both in the product's ``[tool.splent.config]``:
+Its settings, all in the product's ``[tool.splent.config]``:
 
 ``AUTH_PASSWORD_MIN_LENGTH``
     The shortest password accepted. Never below ``MIN_LENGTH_FLOOR`` nor
@@ -16,6 +16,17 @@ Two settings, both in the product's ``[tool.splent.config]``:
     Whether a form that sets a password asks for it twice. It adds the
     second box where a form would otherwise ask once. A form that has
     always asked twice (the account page) keeps asking.
+``AUTH_PASSWORD_BREACH_CHECK``
+    Whether a password that has appeared in a known breach is refused, by
+    asking Have I Been Pwned's range API (``AUTH_PASSWORD_BREACH_URL``) with
+    k-anonymity: only the first five characters of the password's SHA-1
+    leave the server, and the answer is every breached suffix that starts
+    with them, padded, so neither the password nor whether it matched can
+    be read on the way. Off unless the product turns it on, since it is a
+    request to a third party every time a password is set. A service that
+    does not answer within ``AUTH_PASSWORD_BREACH_TIMEOUT`` seconds lets
+    the password through and says so in the log: the check makes passwords
+    better, and it must never be the reason nobody can set one.
 
 No password longer than ``MAX_LENGTH`` is accepted, whatever the minimum.
 
@@ -46,9 +57,15 @@ A feature that sets a password uses it like this::
 and code that is not a form calls ``password_problem`` directly.
 """
 
+import hashlib
+import logging
+import urllib.request
+
 from flask import current_app, has_app_context
 from flask_babel import gettext as _
 from wtforms.validators import ValidationError
+
+logger = logging.getLogger(__name__)
 
 #: No product goes below this. Eight characters is the least NIST SP 800-63B
 #: accepts for a password a person chooses.
@@ -79,11 +96,81 @@ def min_length() -> int:
     return min(max(value, MIN_LENGTH_FLOOR), MAX_LENGTH)
 
 
+#: Have I Been Pwned's range API, which the breach check asks by default.
+BREACH_URL = "https://api.pwnedpasswords.com/range/"
+#: Seconds the breach check waits for an answer by default.
+BREACH_TIMEOUT = 3.0
+#: Characters of the SHA-1 that leave the server, as the range API asks.
+BREACH_PREFIX_LENGTH = 5
+
+
 def confirmation_required() -> bool:
     """Whether a form that sets a password asks for it twice."""
     if not has_app_context():
         return False
     return current_app.config.get("AUTH_PASSWORD_CONFIRM") is True
+
+
+def breach_check_enabled() -> bool:
+    """Whether a password found in a known breach is refused."""
+    if not has_app_context():
+        return False
+    return current_app.config.get("AUTH_PASSWORD_BREACH_CHECK") is True
+
+
+def breached_suffixes(prefix: str) -> set[str] | None:
+    """The SHA-1 suffixes the range API lists as breached for ``prefix``, in
+    upper case, or None when it could not be asked.
+
+    Padded answers list suffixes with a count of 0, which are not breaches
+    and are left out.
+    """
+    base = current_app.config.get("AUTH_PASSWORD_BREACH_URL") or BREACH_URL
+    try:
+        timeout = float(current_app.config.get("AUTH_PASSWORD_BREACH_TIMEOUT"))
+    except (TypeError, ValueError):
+        timeout = BREACH_TIMEOUT
+    request = urllib.request.Request(
+        base + prefix,
+        headers={"Add-Padding": "true", "User-Agent": "splent-feature-auth"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            body = response.read().decode("utf-8", "replace")
+    except Exception as exc:
+        logger.warning(
+            "auth: the password breach check could not be asked (%s), so the "
+            "password was not checked against it",
+            exc,
+        )
+        return None
+    suffixes = set()
+    for line in body.splitlines():
+        suffix, _sep, count = line.strip().partition(":")
+        if count.strip() not in ("", "0"):
+            suffixes.add(suffix.strip().upper())
+    return suffixes
+
+
+def is_breached(password: str) -> bool:
+    """Whether ``password`` appears in a known breach. False when the
+    service could not tell (breached_suffixes)."""
+    digest = hashlib.sha1(password.encode("utf-8")).hexdigest().upper()
+    prefix, suffix = digest[:BREACH_PREFIX_LENGTH], digest[BREACH_PREFIX_LENGTH:]
+    known = breached_suffixes(prefix)
+    return known is not None and suffix in known
+
+
+def _length_problem(password) -> str | None:
+    required = min_length()
+    length = len(password or "")
+    if length < required:
+        return _("The password needs at least %(count)d characters.", count=required)
+    if length > MAX_LENGTH:
+        return _(
+            "The password can have at most %(count)d characters.", count=MAX_LENGTH
+        )
+    return None
 
 
 def password_problem(password, confirmation=None) -> str | None:
@@ -95,27 +182,29 @@ def password_problem(password, confirmation=None) -> str | None:
     second box left blank, which does not match.
 
     The length comes first, so a password too short or too long typed twice
-    differently is told what to fix first.
+    differently is told what to fix first, and the breach check, which asks
+    a third party, comes last, once nothing else is wrong.
     """
-    required = min_length()
-    length = len(password or "")
-    if length < required:
-        return _("The password needs at least %(count)d characters.", count=required)
-    if length > MAX_LENGTH:
-        return _(
-            "The password can have at most %(count)d characters.", count=MAX_LENGTH
-        )
+    problem = _length_problem(password)
+    if problem:
+        return problem
     if confirmation is not None and confirmation != password:
         return _("The two passwords are not the same.")
+    if breach_check_enabled() and is_breached(password):
+        return _(
+            "This password has appeared in a data breach, so it is among the "
+            "first ones tried against any account. Choose another."
+        )
     return None
 
 
 class PasswordPolicy:
     """WTForms validator that applies the product's password policy.
 
-    On the field that holds the new password it checks the length. On the
-    field that repeats it, given the name of the first one, it checks that
-    the two are the same, so the error sits under the box that was mistyped::
+    On the field that holds the new password it checks the length, and the
+    breach check when the product turns it on. On the field that repeats it,
+    given the name of the first one, it checks that the two are the same, so
+    the error sits under the box that was mistyped::
 
         password = PasswordField(validators=[DataRequired(), PasswordPolicy()])
         confirm = PasswordField(validators=[PasswordPolicy(repeats="password")])
@@ -123,7 +212,8 @@ class PasswordPolicy:
     Put ``DataRequired`` or ``Optional`` before it on the first field to say
     whether that box may be left blank. A repeat is not checked while the
     first box is empty (a form where a new password is optional) or holds a
-    password that cannot be used (that box already says what to fix).
+    password of the wrong length (that box already says what to fix), and it
+    never asks the breach check a second time.
     """
 
     def __init__(self, repeats: str | None = None):
@@ -134,8 +224,11 @@ class PasswordPolicy:
             problem = password_problem(field.data)
         else:
             original = form[self.repeats].data
-            if not original or password_problem(original) is not None:
+            if not original or _length_problem(original) is not None:
                 return
-            problem = password_problem(original, field.data or "")
+            if (field.data or "") != original:
+                problem = _("The two passwords are not the same.")
+            else:
+                problem = None
         if problem:
             raise ValidationError(problem)

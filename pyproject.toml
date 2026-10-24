@@ -60,7 +60,7 @@ set-role = { usage = "EMAIL ROLE", help = "Change ANY user's role, by email. ROL
 
 [tool.splent.contract.requires]
 features = []
-env_vars = ["AUTH_FOOTER_LOGIN", "AUTH_LOGIN_LAYOUT", "AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS", "AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS", "AUTH_LOGIN_MAX_ATTEMPTS", "AUTH_LOGIN_WINDOW_SECONDS", "AUTH_LOGOUT_GET", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN", "AUTH_PASSWORD_CONFIRM", "AUTH_PASSWORD_MIN_LENGTH", "AUTH_REMEMBER_DAYS", "AUTH_REQUIRE_VERIFIED_EMAIL"]
+env_vars = ["AUTH_FOOTER_LOGIN", "AUTH_LOGIN_LAYOUT", "AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS", "AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS", "AUTH_LOGIN_MAX_ATTEMPTS", "AUTH_LOGIN_WINDOW_SECONDS", "AUTH_LOGOUT_GET", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN", "AUTH_PASSWORD_BREACH_CHECK", "AUTH_PASSWORD_BREACH_TIMEOUT", "AUTH_PASSWORD_BREACH_URL", "AUTH_PASSWORD_CONFIRM", "AUTH_PASSWORD_MIN_LENGTH", "AUTH_REMEMBER_DAYS", "AUTH_REQUIRE_VERIFIED_EMAIL"]
 config_keys = ["AUTH_LANDING_ENDPOINT"]
 signals  = []
 
@@ -132,6 +132,16 @@ AUTH_PASSWORD_MIN_LENGTH = 8
 # adds the second box where such a form would ask once, and My account always
 # asks twice.
 AUTH_PASSWORD_CONFIRM = false
+# Whether a password that appears in a known data breach is refused, asking
+# Have I Been Pwned's range API with k-anonymity: only the first five
+# characters of the password's SHA-1 leave the server. Off by default, since
+# it calls a third party whenever a password is set. A service that does not
+# answer in AUTH_PASSWORD_BREACH_TIMEOUT seconds lets the password through
+# and logs a warning. AUTH_PASSWORD_BREACH_URL points it at another copy of
+# the range API (a mirror inside the network).
+AUTH_PASSWORD_BREACH_CHECK = false
+AUTH_PASSWORD_BREACH_URL = "https://api.pwnedpasswords.com/range/"
+AUTH_PASSWORD_BREACH_TIMEOUT = 3
 # Whether an account whose address nobody confirmed is kept out of sign-in.
 # Empty keeps it out exactly when a feature that confirms addresses
 # (confirmemail) is installed, which is what auth always did. true keeps it

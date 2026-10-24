@@ -11,7 +11,12 @@ import logging
 import os
 from datetime import timedelta
 
-from splent_io.splent_feature_auth.passwords import MAX_LENGTH, MIN_LENGTH_FLOOR
+from splent_io.splent_feature_auth.passwords import (
+    BREACH_TIMEOUT,
+    BREACH_URL,
+    MAX_LENGTH,
+    MIN_LENGTH_FLOOR,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +43,7 @@ def inject_config(app):
     login_layout = os.getenv("AUTH_LOGIN_LAYOUT", "").strip()
 
     password_confirm = os.getenv("AUTH_PASSWORD_CONFIRM", "")
+    breach_check = os.getenv("AUTH_PASSWORD_BREACH_CHECK", "")
     remember_days = _whole(os.getenv("AUTH_REMEMBER_DAYS"), DEFAULT_REMEMBER_DAYS)
     logout_get = os.getenv("AUTH_LOGOUT_GET", "")
     require_verified = os.getenv("AUTH_REQUIRE_VERIFIED_EMAIL", "")
@@ -81,6 +87,17 @@ def inject_config(app):
             # unless the product asks for it.
             "AUTH_PASSWORD_CONFIRM": password_confirm.strip().lower()
             in ("1", "true", "yes"),
+            # Whether a password found in a known breach is refused, asking
+            # Have I Been Pwned's range API with k-anonymity (passwords.py).
+            # Off unless the product asks for it: it is a request to a third
+            # party every time a password is set.
+            "AUTH_PASSWORD_BREACH_CHECK": _tristate(breach_check) is True,
+            "AUTH_PASSWORD_BREACH_URL": (
+                os.getenv("AUTH_PASSWORD_BREACH_URL", "").strip() or BREACH_URL
+            ),
+            "AUTH_PASSWORD_BREACH_TIMEOUT": _seconds(
+                os.getenv("AUTH_PASSWORD_BREACH_TIMEOUT"), BREACH_TIMEOUT
+            ),
             # Whether an account whose address nobody confirmed is kept out
             # (models.email_verification_required). None, the default, keeps
             # it out exactly when a feature that confirms addresses is
@@ -140,6 +157,15 @@ def _password_min_length(value) -> int:
         )
         return MAX_LENGTH
     return length
+
+
+def _seconds(value, default: float) -> float:
+    """A positive number of seconds from the environment, or the default."""
+    try:
+        number = float(str(value).strip())
+    except (TypeError, ValueError):
+        return default
+    return number if number > 0 else default
 
 
 def _whole(value, default: int) -> int:

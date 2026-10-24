@@ -104,6 +104,14 @@ longer minimum keeps signing in.
 |---|---|---|
 | `AUTH_PASSWORD_MIN_LENGTH` | 8 | The shortest password accepted, from 8 to 128. A value below 8 becomes 8 and one above 128 becomes 128, with a warning in the log |
 | `AUTH_PASSWORD_CONFIRM` | false | Whether a form that sets a password asks for it twice |
+| `AUTH_PASSWORD_BREACH_CHECK` | false | Whether a password found in a known data breach is refused (Have I Been Pwned, by k-anonymity) |
+| `AUTH_PASSWORD_BREACH_URL` | `https://api.pwnedpasswords.com/range/` | The range API it asks, for a mirror inside the network |
+| `AUTH_PASSWORD_BREACH_TIMEOUT` | 3 | Seconds it waits. A service that does not answer lets the password through, with a warning in the log |
+
+The breach check sends only the first five characters of the password's
+SHA-1, with `Add-Padding: true`, and compares the suffixes that come back
+here. It runs last, once the length and the repeat are right, and only once
+per form.
 
 No password longer than 128 characters (`MAX_LENGTH`) can be set, whatever
 the minimum. That leaves room for a passphrase or a password manager's
