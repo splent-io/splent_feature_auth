@@ -1,6 +1,6 @@
 import os
 import re
-from datetime import timezone
+from datetime import timedelta, timezone
 
 from flask import current_app
 from flask_login import login_user, current_user
@@ -67,6 +67,25 @@ def email_confirmation_installed(app=None) -> bool:
     return EMAIL_CONFIRMATION_SERVICE in get_all_services(app)
 
 
+# ── A new password, by a reset link ──────────────────────────────────────────
+#
+# An account that must choose a new password (User.must_reset_password) does
+# not sign in. The right password asks the feature that resets passwords for
+# a link instead, mailed to the account's address, and the new password set
+# through it opens the account again. That feature registers its service
+# under this name,
+#
+#     register_service(app, "ResetService", ResetService)
+#
+# with send_reset_password_mail(email), which mails the link to the account
+# the address belongs to. Without one, an administrator sets the password.
+PASSWORD_RESET_SERVICE = "ResetService"
+
+# A sign-in with the right password asks for a link at most this often, so
+# signing in again and again mails one, not one each time.
+RESET_LINK_RESEND_SECONDS = 300
+
+
 # ── Deleting an account something still points at ───────────────────────────
 #
 # What the driver says when a row elsewhere still references the account.
@@ -125,14 +144,20 @@ class AuthenticationService(BaseService):
 
     def closed_reason(self, email: str, password: str) -> str | None:
         """Why an account that may not sign in is closed, with the right
-        password only: "unverified" when it waits for its address to be
-        confirmed, "disabled" when it was switched off. None otherwise, so
-        the answer tells nothing to someone who does not hold the account.
+        password only: "disabled" when it was switched off, "reset_required"
+        when it must choose a new password first (User.must_reset_password),
+        "unverified" when it waits for its address to be confirmed. None
+        otherwise, so the answer tells nothing to someone who does not hold
+        the account.
         """
         user = self.repository.get_by_email(email, active=False)
         if user is None or not user.check_password(password):
             return None
-        return "disabled" if user.is_disabled else "unverified"
+        if user.is_disabled:
+            return "disabled"
+        if user.must_reset_password:
+            return "reset_required"
+        return "unverified"
 
     def is_email_available(self, email: str) -> bool:
         return not self.repository.email_exists(email)
@@ -222,10 +247,13 @@ class AuthenticationService(BaseService):
         role: str,
         active: bool = True,
         service_account: bool = False,
+        must_reset_password: bool = False,
     ) -> User:
         """An account an administrator opens, usable at once with ``role``.
         ``service_account`` marks it as one a program signs in with
-        (models.User.is_service_account)."""
+        (models.User.is_service_account), and ``must_reset_password`` makes
+        its owner choose a new password, by a reset link, before signing in
+        (models.User.must_reset_password)."""
         email = (email or "").strip()
         if not email:
             raise ValueError("Email is required.")
@@ -243,6 +271,7 @@ class AuthenticationService(BaseService):
                 email_verified_via=VERIFIED_BY_ADMIN,
                 disabled_at=None if active else now,
                 is_service_account=bool(service_account),
+                must_reset_password=bool(must_reset_password),
             )
         except Exception:
             self.repository.session.rollback()
@@ -258,15 +287,20 @@ class AuthenticationService(BaseService):
         password: str | None = None,
         email_verified: bool | None = None,
         service_account: bool | None = None,
+        must_reset_password: bool | None = None,
     ) -> User:
         """What an administrator changes about an account.
 
         ``active`` switches it on or off (disabled_at), and never says
         anything about its address. ``email_verified`` marks the address
-        confirmed (the administrator vouches for it) or not, and
+        confirmed (the administrator vouches for it) or not,
         ``service_account`` marks the account as one a program signs in
-        with or not; None leaves either as it is. A new address or a new
-        password ends the account's sessions.
+        with or not, and ``must_reset_password`` makes its owner choose a
+        new password before signing in again or not; None leaves any of
+        them as it is. A new address, a new password and asking for a new
+        password end the account's sessions. ``must_reset_password`` is
+        applied after the password, so a password set here with the flag
+        still asked for is one to replace at the next sign-in.
         """
         email = (email or "").strip()
         if not email:
@@ -293,6 +327,8 @@ class AuthenticationService(BaseService):
             if password:
                 user.set_password(password)
                 self.tokens.revoke(user.id, PASSWORD_RESET)
+            if must_reset_password is not None:
+                user.must_reset_password = bool(must_reset_password)
             self.repository.session.commit()
             return user
         except Exception:
@@ -521,6 +557,36 @@ class AuthenticationService(BaseService):
         except Exception:
             session.rollback()
             raise
+
+    def send_password_reset(self, user: User | None) -> bool:
+        """Ask the feature that resets passwords (PASSWORD_RESET_SERVICE)
+        to mail ``user`` a link to choose a new one, at the account's
+        address. A link that went out less than RESET_LINK_RESEND_SECONDS
+        ago counts as sent, so signing in again and again mails one.
+
+        False when no feature resets passwords here, the account has no
+        address, or the mail did not go. A failure is logged, never raised,
+        since this runs on the login page.
+        """
+        if user is None or not user.email:
+            return False
+        try:
+            service = get_service_class(current_app, PASSWORD_RESET_SERVICE)
+        except KeyError:
+            return False
+        send = getattr(service, "send_reset_password_mail", None)
+        if send is None:
+            return False
+        try:
+            last = self.tokens.last_issued_at(user.id, PASSWORD_RESET)
+            if last is not None and utcnow() - last < timedelta(
+                seconds=RESET_LINK_RESEND_SECONDS
+            ):
+                return True
+            return bool(send(service(), user.email))
+        except Exception:
+            current_app.logger.exception("auth: could not ask for a reset link")
+            return False
 
     def send_confirmation_again(self, user: User) -> bool:
         """Ask the confirmation feature for a new link for ``user``, when it

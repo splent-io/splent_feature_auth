@@ -188,6 +188,32 @@ def test_a_new_password_ends_the_sessions_and_the_first_one_does_not():
     assert (user.session_version or 1) == (first or 1) + 1
 
 
+# ── A new password before the next sign-in ──────────────────────────────────
+
+
+def test_an_account_that_must_choose_a_new_password_stays_out(app):
+    with app.app_context():
+        user = User(email="a@example.com", password="secret", must_reset_password=True)
+        assert user.must_reset_password is True
+        assert user.active is False
+        assert user.awaiting_email_verification is False
+        # The first password, the one it was created with, is not the new
+        # one it waits for; the next one is.
+        user.set_password("chosen-anew")
+        assert user.must_reset_password is False
+        assert user.active is True
+
+
+def test_asking_for_a_new_password_ends_the_sessions():
+    user = User(email="a@example.com", password="secret", must_reset_password=False)
+    before = user.session_version or 1
+    user.must_reset_password = True
+    assert user.session_version == before + 1
+    # Taking it back does not bring them back, nor asks again.
+    user.must_reset_password = False
+    assert user.session_version == before + 1
+
+
 # ── One-time tokens ──────────────────────────────────────────────────────────
 
 

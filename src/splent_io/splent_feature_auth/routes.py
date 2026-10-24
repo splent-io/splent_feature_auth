@@ -199,7 +199,24 @@ def login():
         closed = authentication_service.closed_reason(
             form.email.data, form.password.data
         )
-        if closed == "unverified" and email_confirmation_installed():
+        if closed == "reset_required":
+            # The password opens nothing until it is replaced, whoever
+            # knows it: the link goes to the account's address, so only
+            # the owner of that mailbox chooses the new one.
+            if authentication_service.send_password_reset(
+                authentication_service.find_by_email(form.email.data)
+            ):
+                error = _(
+                    "Your account needs a new password before you sign in "
+                    "again. We sent you a link to choose one."
+                )
+            else:
+                error = _(
+                    "Your account needs a new password before you sign in "
+                    "again. Ask an administrator to set one."
+                )
+            reason = "reset_required"
+        elif closed == "unverified" and email_confirmation_installed():
             # The right password proves who is asking, so a new link goes
             # out (the confirmation feature decides how often): the old one
             # may have expired, or never arrived.
@@ -311,6 +328,11 @@ def _refuse_self_lockout(user: User, form: UserEditForm) -> str | None:
         return _("You cannot deactivate your own account.")
     if form.role.data != "admin":
         return _("You cannot take the administrator role away from yourself.")
+    if form.must_reset_password.data and not user.must_reset_password:
+        return _(
+            "You cannot ask your own account for a new password here. Change "
+            "it on your account page."
+        )
     return None
 
 
@@ -338,6 +360,7 @@ def admin_users_new():
                 role=form.role.data,
                 active=form.active.data,
                 service_account=form.service_account.data,
+                must_reset_password=form.must_reset_password.data,
             )
         except ValueError as exc:
             flash(_(str(exc)), "danger")
@@ -364,6 +387,7 @@ def admin_users_edit(user_id):
         form.active.data = not user.is_disabled
         form.email_verified.data = user.is_email_verified
         form.service_account.data = user.is_service_account
+        form.must_reset_password.data = user.must_reset_password
     if form.validate_on_submit():
         refusal = _refuse_self_lockout(user, form)
         if refusal:
@@ -378,6 +402,7 @@ def admin_users_edit(user_id):
                     password=form.new_password.data or None,
                     email_verified=form.email_verified.data,
                     service_account=form.service_account.data,
+                    must_reset_password=form.must_reset_password.data,
                 )
             except ValueError as exc:
                 flash(_(str(exc)), "danger")

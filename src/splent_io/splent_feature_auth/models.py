@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from flask import current_app, has_app_context
 from flask_login import UserMixin
 import pytz
-from sqlalchemy import and_, event, or_
+from sqlalchemy import and_, event, not_, or_
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import validates
@@ -103,7 +103,7 @@ CanonicalEmailType = db.String(256).with_variant(
 class User(db.Model, UserMixin):
     """An account.
 
-    Whether it may sign in is two separate facts, never one flag:
+    Whether it may sign in is three separate facts, never one flag:
 
     ``disabled_at``
         When an administrator switched the account off, or None. Only an
@@ -115,13 +115,20 @@ class User(db.Model, UserMixin):
         None when nobody knows. An account a person or a program creates
         directly is taken as vouched for; the public sign-up and the
         provider sign-ins create theirs unverified (services.create_user).
+    ``must_reset_password``
+        The owner has to choose a new password before signing in again,
+        with a reset link, which the next sign-in with the right password
+        mails (services.send_password_reset): an administrator's say-so, or
+        a migration that cannot trust the password it carries over. A new
+        password clears it (set_password).
 
-    ``active`` is what sign-in reads: not switched off, and verified unless
-    the product signs in unverified accounts (email_verification_required)
-    or the account was carried over from an older site (ORIGIN_LEGACY). It
-    stays writable for the code written when it was a column: True opens
-    the account (switched on, and verified if it was not), False switches it
-    off. New code calls enable(), disable() and mark_email_verified().
+    ``active`` is what sign-in reads: not switched off, not waiting for a
+    new password, and verified unless the product signs in unverified
+    accounts (email_verification_required) or the account was carried over
+    from an older site (ORIGIN_LEGACY). It stays writable for the code
+    written when it was a column: True opens the account (switched on, and
+    verified if it was not), False switches it off. New code calls enable(),
+    disable() and mark_email_verified().
 
     ``account_origin`` says where the account came from: opened here
     (ORIGIN_LOCAL), through a provider (its name), or carried over
@@ -194,6 +201,13 @@ class User(db.Model, UserMixin):
     is_service_account = db.Column(
         db.Boolean, nullable=False, default=False, server_default=db.false()
     )
+    # A new password before the next sign-in (see the docstring). Only an
+    # administrator, the terminal (require-password-reset) and a migration
+    # set it. Added by auth0008_must_reset_password, off for every account
+    # that existed.
+    must_reset_password = db.Column(
+        db.Boolean, nullable=False, default=False, server_default=db.false()
+    )
 
     def __init__(self, **kwargs):
         # A program or a person creating the account directly vouches for
@@ -221,7 +235,7 @@ class User(db.Model, UserMixin):
 
     @hybrid_property
     def active(self) -> bool:
-        if self.disabled_at is not None:
+        if self.disabled_at is not None or self.must_reset_password:
             return False
         return (
             self.email_verified_at is not None
@@ -243,12 +257,13 @@ class User(db.Model, UserMixin):
         if email_verification_required():
             return and_(
                 cls.disabled_at.is_(None),
+                not_(cls.must_reset_password),
                 or_(
                     cls.email_verified_at.isnot(None),
                     cls.account_origin == ORIGIN_LEGACY,
                 ),
             )
-        return cls.disabled_at.is_(None)
+        return and_(cls.disabled_at.is_(None), not_(cls.must_reset_password))
 
     @property
     def is_email_verified(self) -> bool:
@@ -264,6 +279,7 @@ class User(db.Model, UserMixin):
         address."""
         return (
             self.disabled_at is None
+            and not self.must_reset_password
             and self.email_verified_at is None
             and not self.is_legacy
             and email_verification_required()
@@ -338,13 +354,17 @@ class User(db.Model, UserMixin):
 
         Changing one (the account already had a password) ends every other
         session and remember-me cookie of the account, whoever changes it: a
-        reset link, My account, the accounts screen, the terminal.
+        reset link, My account, the accounts screen, the terminal. It is
+        also the new password a must_reset_password account waited for, so
+        it clears the flag. An account's first password, the one it is
+        created with, does not.
         """
         changing = bool(self.password)
         self.password = generate_password_hash(password)
         self.password_changed_at = utcnow()
         self.has_usable_password = True
         if changing:
+            self.must_reset_password = False
             self.revoke_sessions()
 
     def set_unusable_password(self) -> None:
@@ -380,6 +400,16 @@ def _switching_off_ends_sessions(target, value, oldvalue, _initiator):
     switching it on again does not bring them back. An account created
     switched off (no old value) has no session to end."""
     if value is not None and oldvalue is None:
+        target.revoke_sessions()
+
+
+@event.listens_for(User.must_reset_password, "set", active_history=True)
+def _requiring_a_new_password_ends_sessions(target, value, oldvalue, _initiator):
+    """However the flag is set (the accounts screen, the generic CRUD, the
+    terminal), the account's sessions end, so clearing it again without a
+    new password does not bring them back. An account created with it (no
+    old value) has no session to end."""
+    if value and oldvalue is False:
         target.revoke_sessions()
 
 

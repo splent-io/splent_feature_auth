@@ -95,6 +95,8 @@ def list_users():
     for u in users:
         if u.is_disabled:
             state = click.style("inactive", fg="red")
+        elif u.must_reset_password:
+            state = click.style("new password", fg="yellow")
         elif u.awaiting_email_verification:
             state = click.style("unconfirmed", fg="yellow")
         else:
@@ -194,6 +196,35 @@ def set_service_account(email, off):
     click.secho(f"  {email} is now {kind}.", fg="green")
 
 
+@click.command("require-password-reset")
+@click.argument("email")
+@click.option(
+    "--off",
+    is_flag=True,
+    help="Let the account sign in with the password it has again.",
+)
+def require_password_reset(email, off):
+    """Make ANY account choose a new password before it signs in, by email.
+
+    The account cannot sign in, and its sessions end, until its owner sets
+    a new password with a reset link, which signing in with the current
+    one mails when the product resets passwords
+    (models.User.must_reset_password). Setting a password with
+    set-password clears it too. --off lets the account sign in with the
+    password it has again.
+    """
+    user = _account(email)
+    user.must_reset_password = not off
+    db.session.commit()
+    if off:
+        click.secho(f"  {email} signs in with its password again.", fg="green")
+    else:
+        click.secho(
+            f"  {email} has to choose a new password before it signs in.",
+            fg="green",
+        )
+
+
 @click.command("purge-tokens")
 def purge_tokens():
     """Remove the expired one-time links (reset, confirmation)."""
@@ -210,5 +241,6 @@ cli_commands = [
     create_user,
     set_role,
     set_service_account,
+    require_password_reset,
     purge_tokens,
 ]

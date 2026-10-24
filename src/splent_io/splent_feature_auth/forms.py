@@ -104,6 +104,7 @@ class UserCreateForm(FlaskForm):
     role = SelectField(_l("Role"), choices=_role_choices, default="user")
     active = BooleanField(_l("Active"), default=True)
     service_account = BooleanField(_l("Service account"))
+    must_reset_password = BooleanField(_l("Must choose a new password"))
     submit = SubmitField(_l("Create account"))
 
     def __init__(self, *args, **kwargs):
@@ -117,6 +118,7 @@ class UserEditForm(FlaskForm):
     active = BooleanField(_l("Active"))
     email_verified = BooleanField(_l("Email address confirmed"))
     service_account = BooleanField(_l("Service account"))
+    must_reset_password = BooleanField(_l("Must choose a new password"))
     new_password = PasswordField(
         _l("New password"),
         validators=[Optional(), PasswordPolicy()],

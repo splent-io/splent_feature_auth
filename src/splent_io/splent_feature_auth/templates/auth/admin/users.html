@@ -55,6 +55,7 @@
                 </td>
                 <td>
                     {% if user.is_disabled %}<span class="text-muted">{{ _('Inactive') }}</span>
+                    {% elif user.must_reset_password %}<span class="text-warning">{{ _('Must choose a new password') }}</span>
                     {% elif user.awaiting_email_verification %}<span class="text-warning">{{ _('Waiting for confirmation') }}</span>
                     {% else %}<span class="text-success">{{ _('Active') }}</span>{% endif %}
                 </td>

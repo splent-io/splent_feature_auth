@@ -195,8 +195,9 @@ Whether an account may sign in is two facts, kept apart:
 - `disabled_at`, when an administrator switched the account off, or empty.
 
 `User.active` is computed from them, in Python and in SQL
-(`User.query.filter_by(active=True)` works): switched on, and verified when
-the product requires it. `AUTH_REQUIRE_VERIFIED_EMAIL` decides; empty, the
+(`User.query.filter_by(active=True)` works): switched on, not waiting for a
+new password ([below](#a-new-password-before-the-next-sign-in)), and
+verified when the product requires it. `AUTH_REQUIRE_VERIFIED_EMAIL` decides; empty, the
 default, requires it exactly when a feature that confirms addresses
 (`confirmemail`) is installed. Confirming an address never switches an
 account on.
@@ -413,6 +414,47 @@ splent feature:auth set-service-account marketplace@example.com --off
 Sign-up, the providers and My account never set it. The migration
 `auth0007_service_account` adds the column, off for every account that
 exists.
+
+## A new password before the next sign-in
+
+`User.must_reset_password` keeps an account out until its owner chooses a
+new password with a reset link. For an account whose password someone else
+may know: an administrator's say-so, or a migration that carries over a
+password it cannot trust.
+
+- Signing in with the right password opens nothing (`data-reason` is
+  `reset_required` on the login page). It asks the feature that resets
+  passwords for a link to the account's address, through the service it
+  registers as `ResetService` (`services.PASSWORD_RESET_SERVICE`, its
+  `send_reset_password_mail(email)`; auth imports no such feature), at most
+  once every five minutes (`RESET_LINK_RESEND_SECONDS`), and says so. A
+  wrong password is told it is wrong, as for any account, and mails nothing.
+  Without a feature that resets passwords, the page says to ask an
+  administrator.
+- The account is not active (`User.active`, in Python and in SQL), so its
+  sessions end, a provider does not sign it in, and its API tokens are
+  refused by apikeys until then. Asking for it ends the sessions too, so
+  taking it back without a new password does not bring them back.
+- A new password clears it: the one chosen through the link, My account,
+  the accounts screen, `splent feature:auth set-password`. The password an
+  account is created with does not.
+
+Only an administrator, the terminal and a migration set it: the switch on
+the accounts screen (new and edit; an administrator cannot ask it of their
+own account), which lists such accounts as `Must choose a new password`,
+the admin panel's generic CRUD, and
+
+```bash
+splent feature:auth require-password-reset someone@example.com
+splent feature:auth require-password-reset someone@example.com --off
+```
+
+A migration writes the column with a plain `UPDATE`
+(`must_reset_password = 1`), no model needed. A password set on the accounts
+screen with the switch still on is one to replace at the next sign-in.
+Sign-up, the providers and My account never set it. The migration
+`auth0008_must_reset_password` adds the column, off for every account that
+exists; its downgrade drops it.
 
 ## One-time links
 

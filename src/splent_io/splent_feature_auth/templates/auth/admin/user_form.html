@@ -92,6 +92,14 @@
             </div>
             <div class="form-text">{{ _('A program signs in with it (a marketplace, a CI job), not a person. Other features may spare it what would cut the program off, such as revoking its API tokens when its password changes or it is switched off.') }}</div>
         </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label fw-semibold d-block">{{ _('Password') }}</label>
+            <div class="form-check form-switch mt-2">
+                {{ form.must_reset_password(class="form-check-input") }}
+                {{ form.must_reset_password.label(class="form-check-label") }}
+            </div>
+            <div class="form-text">{{ _('The account cannot log in, and its open sessions end, until its owner chooses a new password with a reset link, which logging in with the current one mails.') }}</div>
+        </div>
     </div>
 
     <div class="mt-3">

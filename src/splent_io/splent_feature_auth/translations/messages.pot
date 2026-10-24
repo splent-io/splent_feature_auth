@@ -483,3 +483,34 @@ msgstr ""
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:54
 msgid "A program signs in with it, not a person."
 msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:107
+#: src/splent_io/splent_feature_auth/forms.py:121
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:58
+msgid "Must choose a new password"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:101
+msgid ""
+"The account cannot log in, and its open sessions end, until its owner"
+" chooses a new password with a reset link, which logging in with the "
+"current one mails."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/routes.py:209
+msgid ""
+"Your account needs a new password before you sign in again. We sent "
+"you a link to choose one."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/routes.py:214
+msgid ""
+"Your account needs a new password before you sign in again. Ask an "
+"administrator to set one."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/routes.py:332
+msgid ""
+"You cannot ask your own account for a new password here. Change it on "
+"your account page."
+msgstr ""
