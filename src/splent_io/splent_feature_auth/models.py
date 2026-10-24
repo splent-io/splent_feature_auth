@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from flask import current_app, has_app_context
 from flask_login import UserMixin
 import pytz
-from sqlalchemy import and_, event, not_, or_
+from sqlalchemy import and_, event, inspect, not_, or_
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import validates
@@ -403,13 +403,22 @@ def _switching_off_ends_sessions(target, value, oldvalue, _initiator):
         target.revoke_sessions()
 
 
-@event.listens_for(User.must_reset_password, "set", active_history=True)
+@event.listens_for(User.must_reset_password, "set")
 def _requiring_a_new_password_ends_sessions(target, value, oldvalue, _initiator):
     """However the flag is set (the accounts screen, the generic CRUD, the
     terminal), the account's sessions end, so clearing it again without a
-    new password does not bring them back. An account created with it (no
-    old value) has no session to end."""
-    if value and oldvalue is False:
+    new password does not bring them back.
+
+    Without active history: loading the old value here would flush the
+    session in the middle of a change (the generic CRUD writes every
+    switch after the address, and a taken address then failed outside its
+    commit). So an account that exists and whose old value was not loaded
+    has its sessions ended anyway, which costs nothing; one being created
+    with the flag (no old value, no identity) has none to end.
+    """
+    if not value or oldvalue is True:
+        return
+    if oldvalue is False or inspect(target).has_identity:
         target.revoke_sessions()
 
 
