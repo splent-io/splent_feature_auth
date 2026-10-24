@@ -537,6 +537,31 @@ msgstr "o confirma con"
 msgid "Log out and log in again to go on."
 msgstr "Cierra la sesión y vuelve a iniciarla para continuar."
 
+#: src/splent_io/splent_feature_auth/forms.py:106
+#: src/splent_io/splent_feature_auth/forms.py:119
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:54
+msgid "Service account"
+msgstr "Cuenta de servicio"
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:88
+msgid "Kind"
+msgstr "Tipo"
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:93
+msgid ""
+"A program signs in with it (a marketplace, a CI job), not a person. Other"
+" features may spare it what would cut the program off, such as revoking "
+"its API tokens when its password changes or it is switched off."
+msgstr ""
+"Entra con ella un programa (un marketplace, una tarea de CI), no una "
+"persona. Otras funcionalidades pueden ahorrarle lo que dejaría al programa "
+"sin acceso, como revocar sus tokens de API cuando cambia su contraseña o "
+"se desactiva."
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:54
+msgid "A program signs in with it, not a person."
+msgstr "Entra con ella un programa, no una persona."
+
 #~ msgid "Email %(email)s is already in use"
 #~ msgstr "El email %(email)s ya esta en uso"
 

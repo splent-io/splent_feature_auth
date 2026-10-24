@@ -99,7 +99,10 @@ def list_users():
             state = click.style("unconfirmed", fg="yellow")
         else:
             state = click.style("active", fg="green")
-        click.echo(f"  #{u.id:<4} {u.email or '(no email)':<32} {u.role:<10} [{state}]")
+        kind = click.style(" service", fg="cyan") if u.is_service_account else ""
+        click.echo(
+            f"  #{u.id:<4} {u.email or '(no email)':<32} {u.role:<10} [{state}]{kind}"
+        )
     click.echo()
 
 
@@ -168,6 +171,29 @@ def set_role(email, role):
     click.secho(f"  {email}: role {previous} -> {role}.", fg="green")
 
 
+@click.command("set-service-account")
+@click.argument("email")
+@click.option(
+    "--off",
+    is_flag=True,
+    help="Make it a person's account again.",
+)
+def set_service_account(email, off):
+    """Mark ANY account as one a program signs in with, by email.
+
+    A marketplace's client or a CI job, not a person. auth treats it like
+    any other account; other features may spare it what would cut the
+    program off, such as revoking its API tokens when its password changes
+    or it is switched off (models.User.is_service_account). --off makes it
+    a person's account again.
+    """
+    user = _account(email)
+    user.is_service_account = not off
+    db.session.commit()
+    kind = "a person's account" if off else "a service account"
+    click.secho(f"  {email} is now {kind}.", fg="green")
+
+
 @click.command("purge-tokens")
 def purge_tokens():
     """Remove the expired one-time links (reset, confirmation)."""
@@ -178,4 +204,11 @@ def purge_tokens():
     click.secho(f"  Removed {removed} expired token(s).", fg="green")
 
 
-cli_commands = [set_password, list_users, create_user, set_role, purge_tokens]
+cli_commands = [
+    set_password,
+    list_users,
+    create_user,
+    set_role,
+    set_service_account,
+    purge_tokens,
+]

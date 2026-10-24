@@ -462,3 +462,24 @@ msgstr ""
 
 msgid "Log out and log in again to go on."
 msgstr ""
+
+#: src/splent_io/splent_feature_auth/forms.py:106
+#: src/splent_io/splent_feature_auth/forms.py:119
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:54
+msgid "Service account"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:88
+msgid "Kind"
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:93
+msgid ""
+"A program signs in with it (a marketplace, a CI job), not a person. Other"
+" features may spare it what would cut the program off, such as revoking "
+"its API tokens when its password changes or it is switched off."
+msgstr ""
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:54
+msgid "A program signs in with it, not a person."
+msgstr ""

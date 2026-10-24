@@ -350,6 +350,30 @@ but for the reader's language. While `AUTH_LOGOUT_GET` is on (the default
 for this minor) a GET still signs out, for the links that are not forms
 yet. Off, a GET shows a page whose button signs out by POST.
 
+## Service accounts
+
+`User.is_service_account` marks an account a program signs in with (a
+marketplace's client, a CI job) rather than a person. auth treats it like
+any other account: it signs in, a new password ends its sessions, and the
+signals announce what happens to it. Other features may treat it specially
+and say so in their own documentation. A feature that would cut a program
+off when its password is reset or it is switched off (revoking its API
+tokens) should spare it, since the reset or the switch off was meant for
+whoever runs the program.
+
+Only an administrator and the terminal set it: the switch on the accounts
+screen (new and edit), which lists such accounts with a badge, the admin
+panel's generic CRUD, and
+
+```bash
+splent feature:auth set-service-account marketplace@example.com
+splent feature:auth set-service-account marketplace@example.com --off
+```
+
+Sign-up, the providers and My account never set it. The migration
+`auth0007_service_account` adds the column, off for every account that
+exists.
+
 ## One-time links
 
 `tokens.OneTimeTokenService` (also registered as `OneTimeTokenService`)

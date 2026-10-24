@@ -84,6 +84,14 @@
             <div class="form-text">{{ _('Where addresses are confirmed, an account whose address is not confirmed cannot log in. Tick it when you know the address is theirs.') }}</div>
         </div>
         {% endif %}
+        <div class="col-md-6 mb-3">
+            <label class="form-label fw-semibold d-block">{{ _('Kind') }}</label>
+            <div class="form-check form-switch mt-2">
+                {{ form.service_account(class="form-check-input") }}
+                {{ form.service_account.label(class="form-check-label") }}
+            </div>
+            <div class="form-text">{{ _('A program signs in with it (a marketplace, a CI job), not a person. Other features may spare it what would cut the program off, such as revoking its API tokens when its password changes or it is switched off.') }}</div>
+        </div>
     </div>
 
     <div class="mt-3">

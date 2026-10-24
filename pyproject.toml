@@ -44,7 +44,7 @@ archetype = "full"
 routes     = ["/account", "/account/confirm-email", "/account/reauthenticate", "/account/sign-out-everywhere", "/admin/users", "/admin/users/<int:user_id>/delete", "/admin/users/<int:user_id>/edit", "/admin/users/new", "/login", "/logout"]
 blueprints = ["auth_bp"]
 models     = ["AuthToken", "ThrottleFailure", "User"]
-commands   = ["create-user", "list-users", "purge-tokens", "set-password", "set-role"]
+commands   = ["create-user", "list-users", "purge-tokens", "set-password", "set-role", "set-service-account"]
 hooks      = ["admin.bar.context", "layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.footer", "layout.nav.end", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
 services   = ["AuthenticationService", "OneTimeTokenService"]
 signals    = ["user-deleting", "user-registered"]
@@ -57,6 +57,7 @@ list-users = { usage = "", help = "List all users in the active product." }
 purge-tokens = { usage = "", help = "Remove the expired one-time links (reset, confirmation)." }
 set-password = { usage = "EMAIL [OPTIONS]", help = "Change ANY user's password, by email." }
 set-role = { usage = "EMAIL ROLE", help = "Change ANY user's role, by email. ROLE is one of admin, staff, user." }
+set-service-account = { usage = "EMAIL [OPTIONS]", help = "Mark ANY account as one a program signs in with, by email." }
 
 [tool.splent.contract.requires]
 features = []

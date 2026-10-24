@@ -136,6 +136,17 @@ class User(db.Model, UserMixin):
     ``session_version`` is part of the id every session and remember-me
     cookie carries (get_id), so raising it ends them all. A new password, a
     new address and switching the account off raise it.
+
+    ``is_service_account`` marks an account a program signs in with (a
+    marketplace's client, a CI job) rather than a person. auth treats it
+    like any other: it signs in, a new password ends its sessions, and the
+    account signals announce what happens to it (signals.py). Other
+    features may treat it specially, and say so: apikeys keeps its tokens
+    through a new password or a switch off, since a reset or a switch off
+    meant for whoever runs the client must not cut the client off. Only an
+    administrator (the accounts screen, the admin panel's generic CRUD) and
+    the terminal (set-service-account) set it. Sign-up, the providers and
+    My account never do.
     """
 
     # A unique index, named as auth0004_account_state creates it. Created
@@ -177,6 +188,11 @@ class User(db.Model, UserMixin):
     # the role in AUTH_MIGRATION_LEGACY_ROLE (see auth0002_role).
     role = db.Column(
         db.String(32), default="user", server_default="user", nullable=False
+    )
+    # A program signs in with it, not a person (see the docstring). Added by
+    # auth0007_service_account, off for every account that existed.
+    is_service_account = db.Column(
+        db.Boolean, nullable=False, default=False, server_default=db.false()
     )
 
     def __init__(self, **kwargs):

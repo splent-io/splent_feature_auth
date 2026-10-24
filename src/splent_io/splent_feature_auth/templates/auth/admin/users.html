@@ -51,6 +51,7 @@
                     {% elif user.role == 'user' %}<span class="badge bg-light text-dark border">{{ _('User') }}</span>
                     {# A role the vocabulary does not know, written by an earlier set-role or by hand. Spelled as stored, so it is not mistaken for a plain user. #}
                     {% else %}<span class="badge bg-secondary">{{ user.role }}</span>{% endif %}
+                    {% if user.is_service_account %}<span class="badge bg-warning text-dark" title="{{ _('A program signs in with it, not a person.') }}">{{ _('Service account') }}</span>{% endif %}
                 </td>
                 <td>
                     {% if user.is_disabled %}<span class="text-muted">{{ _('Inactive') }}</span>

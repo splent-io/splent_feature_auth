@@ -215,8 +215,17 @@ class AuthenticationService(BaseService):
     # and carries the role chosen.
 
     def create_account(
-        self, *, email: str, password: str, role: str, active: bool = True
+        self,
+        *,
+        email: str,
+        password: str,
+        role: str,
+        active: bool = True,
+        service_account: bool = False,
     ) -> User:
+        """An account an administrator opens, usable at once with ``role``.
+        ``service_account`` marks it as one a program signs in with
+        (models.User.is_service_account)."""
         email = (email or "").strip()
         if not email:
             raise ValueError("Email is required.")
@@ -233,6 +242,7 @@ class AuthenticationService(BaseService):
                 email_verified_at=now,
                 email_verified_via=VERIFIED_BY_ADMIN,
                 disabled_at=None if active else now,
+                is_service_account=bool(service_account),
             )
         except Exception:
             self.repository.session.rollback()
@@ -247,14 +257,16 @@ class AuthenticationService(BaseService):
         active: bool,
         password: str | None = None,
         email_verified: bool | None = None,
+        service_account: bool | None = None,
     ) -> User:
         """What an administrator changes about an account.
 
         ``active`` switches it on or off (disabled_at), and never says
         anything about its address. ``email_verified`` marks the address
-        confirmed (the administrator vouches for it) or not; None leaves it
-        as it is. A new address or a new password ends the account's
-        sessions.
+        confirmed (the administrator vouches for it) or not, and
+        ``service_account`` marks the account as one a program signs in
+        with or not; None leaves either as it is. A new address or a new
+        password ends the account's sessions.
         """
         email = (email or "").strip()
         if not email:
@@ -273,6 +285,8 @@ class AuthenticationService(BaseService):
                 user.mark_email_verified(via=VERIFIED_BY_ADMIN)
             elif email_verified is False:
                 user.forget_email_verification()
+            if service_account is not None:
+                user.is_service_account = bool(service_account)
             if changing_email:
                 user.pending_email = None
                 user.revoke_sessions()

@@ -335,6 +335,7 @@ def admin_users_new():
                 password=form.password.data,
                 role=form.role.data,
                 active=form.active.data,
+                service_account=form.service_account.data,
             )
         except ValueError as exc:
             flash(_(str(exc)), "danger")
@@ -360,6 +361,7 @@ def admin_users_edit(user_id):
         # the account off rather than sending it back to wait.
         form.active.data = not user.is_disabled
         form.email_verified.data = user.is_email_verified
+        form.service_account.data = user.is_service_account
     if form.validate_on_submit():
         refusal = _refuse_self_lockout(user, form)
         if refusal:
@@ -373,6 +375,7 @@ def admin_users_edit(user_id):
                     active=form.active.data,
                     password=form.new_password.data or None,
                     email_verified=form.email_verified.data,
+                    service_account=form.service_account.data,
                 )
             except ValueError as exc:
                 flash(_(str(exc)), "danger")
