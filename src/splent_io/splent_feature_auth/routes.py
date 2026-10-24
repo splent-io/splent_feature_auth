@@ -157,8 +157,8 @@ def login():
     buckets. The source bucket stays, so a sprayer cannot reset it with an
     account of their own.
 
-    The account is the one the database resolves the typed address to, so
-    every spelling its collation equates (accents, full width) counts
+    The account is the one the typed address belongs to, by its canonical
+    form, so every spelling that folds to it (case, full width) counts
     against the same budget.
     """
     form = LoginForm()

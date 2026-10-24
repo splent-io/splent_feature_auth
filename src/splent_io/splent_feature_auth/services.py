@@ -450,8 +450,7 @@ class AuthenticationService(BaseService):
                 session.query(User.id)
                 .filter(
                     User.id != user.id,
-                    (User.email_canonical == canonical_email(new))
-                    | (User.email == new),
+                    User.email_canonical == canonical_email(new),
                 )
                 .first()
             )

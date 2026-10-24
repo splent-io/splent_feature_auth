@@ -1,5 +1,3 @@
-from sqlalchemy import or_
-
 from splent_io.splent_feature_auth.models import User, canonical_email
 from splent_framework.repositories.BaseRepository import BaseRepository
 
@@ -55,21 +53,16 @@ class UserRepository(BaseRepository):
         and an active-only check reports its address as free, so the insert
         then dies on the unique index.
 
-        The canonical form answers for the address, and the plain column is
-        asked too: its unique index compares under the table's collation,
-        which also refuses an accented spelling of a taken address, and a
-        check that said yes there would end in that refusal.
+        The canonical form answers for the address, as its unique index
+        does. The plain column needs no question of its own: it compares
+        exactly (utf8mb4_bin), and the same text has the same canonical form.
+        An accented spelling of a taken address is another address, and
+        free.
         """
         canonical = canonical_email(email)
         if canonical is None:
             return False
-        plain = (email or "").strip()
         return (
-            self.model.query.filter(
-                or_(
-                    self.model.email_canonical == canonical,
-                    self.model.email == plain,
-                )
-            ).first()
+            self.model.query.filter(self.model.email_canonical == canonical).first()
             is not None
         )

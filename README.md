@@ -217,6 +217,15 @@ written past the model (an import, an `INSERT`) has to fill it with
 `models.canonical_email`. Use `AuthenticationService.find_by_email`, or
 `UserRepository.get_by_email`, rather than filtering on `email`.
 
+`email` keeps the address as typed and compares it exactly too, under
+`utf8mb4_bin` (`auth0009_email_collation`, DM-15). Its unique key refuses
+only the very same text, and `email_canonical`'s refuses another case or
+width of an address in use, so `ádá@example.com` may open an account next to
+`ada@example.com` and `ADA@example.com` may not, whoever writes the row. The
+migration's downgrade puts the column back under the table's collation, and
+stops, naming the accounts, when two addresses that collation takes for one
+would break its key.
+
 `last_login_at` is stamped at every sign-in and `password_changed_at` at
 every new password.
 

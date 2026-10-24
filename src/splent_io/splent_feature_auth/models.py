@@ -92,12 +92,15 @@ def email_verification_required(app=None) -> bool:
     return EMAIL_CONFIRMATION_SERVICE in get_all_services(app)
 
 
-# utf8mb4_bin on MariaDB and MySQL, so the unique index and every lookup
-# compare the canonical form byte for byte, whatever collation the table
-# was created with. SQLite, which the unit tests use, compares bytes anyway.
-CanonicalEmailType = db.String(256).with_variant(
+# utf8mb4_bin on MariaDB and MySQL, so the unique indexes and every lookup
+# compare an address byte for byte, whatever collation the table was
+# created with (DM-15). SQLite, which the unit tests use, compares bytes
+# anyway.
+EmailType = db.String(256).with_variant(
     mysql.VARCHAR(256, charset="utf8mb4", collation="utf8mb4_bin"), "mysql", "mariadb"
 )
+# What it was called while only email_canonical had it (auth0004).
+CanonicalEmailType = EmailType
 
 
 class User(db.Model, UserMixin):
@@ -157,20 +160,24 @@ class User(db.Model, UserMixin):
     """
 
     # A unique index, named as auth0004_account_state creates it. Created
-    # after the table, so a second account with the same address is refused
-    # by the email key first and the refusal names the column people typed.
+    # after the table, so a second account with the very same address is
+    # refused by the email key first and the refusal names the column people
+    # typed. Another case or width of an address in use is refused here.
     __table_args__ = (
         db.Index("uq_user_email_canonical", "email_canonical", unique=True),
     )
 
     id = db.Column(db.Integer, primary_key=True)
 
-    email = db.Column(db.String(256), unique=True, nullable=True)
+    # As typed, compared exactly (utf8mb4_bin since auth0009_email_collation):
+    # its unique key refuses only the same text. Lookups compare
+    # email_canonical, never this, so "ADA@" still finds "ada@".
+    email = db.Column(EmailType, unique=True, nullable=True)
     # Kept in step with email by _canonicalise_email, whoever writes it: a
     # form, the admin panel's generic CRUD, the terminal. A row written past
     # the model (an INSERT by hand, an import) has to compute it too, or no
     # lookup finds the account.
-    email_canonical = db.Column(CanonicalEmailType, nullable=True)
+    email_canonical = db.Column(EmailType, nullable=True)
     # An address the owner asked to move to, waiting for its confirmation
     # link. The account keeps signing in with email until it is followed.
     pending_email = db.Column(db.String(256), nullable=True)
