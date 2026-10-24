@@ -59,6 +59,10 @@ register_template_hook("auth.login.error_hint", password_hint)
 A hint that depends on the address tells whoever types it whether an account
 exists there. A feature that adds one should let the product turn it off.
 
+Logging in and out sends a reader who asked for no page in particular to
+`AUTH_LANDING_ENDPOINT` (`public.index`), and to `/` when the product has
+no such endpoint, as a storefront that owns `/` without the `public` feature.
+
 ## Menus and shells
 
 The feature declares its entries in the framework's menu registry, and an
@@ -433,6 +437,14 @@ was mailed to, its expiry and when it was used.
 `AuthenticationService.reset_password_with_token(token, password)` is the
 whole of a reset in one transaction. A link mailed to an address the account
 no longer has opens nothing.
+
+## The first account
+
+`splent feature:auth create-user EMAIL --role admin` opens an account that
+signs in at once, the way to put the first one in an empty production
+database. It asks for the password without echo; a script sets
+`AUTH_NEW_USER_PASSWORD` in the environment instead, so the password stays
+out of the shell history and the process list.
 
 ## Use it in a product
 

@@ -20,6 +20,14 @@ schema = pytest.importorskip("splent_framework.params.schema")
 
 PYPROJECT = Path(__file__).resolve().parents[5] / "pyproject.toml"
 PANEL = {"AUTH_NAV_LOGIN", "AUTH_FOOTER_LOGIN"}
+# Read where inject_config does not reach: the migrations read theirs from
+# the environment when they run, and click reads AUTH_NEW_USER_PASSWORD when
+# create-user runs.
+OUTSIDE_THE_APP = {
+    "AUTH_MIGRATION_LEGACY_ROLE",
+    "AUTH_MIGRATION_INACTIVE_ACCOUNTS",
+    "AUTH_NEW_USER_PASSWORD",
+}
 
 
 @pytest.fixture
@@ -42,10 +50,13 @@ def test_the_schema_can_be_used(declared):
 def test_every_setting_is_declared(declared, data):
     """AUTH_REQUIRE_VERIFIED_EMAIL is declared in the schema alone: unset
     means "ask whether confirmemail is installed", which a bool's default
-    cannot say."""
+    cannot say. So is AUTH_NEW_USER_PASSWORD, a credential no committed file
+    gives a value."""
     config = set(data["tool"]["splent"]["config"])
-    assert set(declared.params) == config | {"AUTH_REQUIRE_VERIFIED_EMAIL"}
-    assert declared.params["AUTH_REQUIRE_VERIFIED_EMAIL"].default is schema.MISSING
+    alone = {"AUTH_REQUIRE_VERIFIED_EMAIL", "AUTH_NEW_USER_PASSWORD"}
+    assert set(declared.params) == config | alone
+    for key in alone:
+        assert declared.params[key].default is schema.MISSING
 
 
 def test_the_defaults_are_the_ones_inject_config_keeps(declared, monkeypatch):
@@ -55,10 +66,18 @@ def test_the_defaults_are_the_ones_inject_config_keeps(declared, monkeypatch):
     inject_config(app)
     for key, param in declared.params.items():
         default = None if param.default is schema.MISSING else param.default
-        if key == "AUTH_MIGRATION_LEGACY_ROLE":
-            # Read by the role migration from the environment, where unset
-            # leaves the decision to it (auth0002_role.legacy_role).
-            assert default == ""
+        if key in OUTSIDE_THE_APP:
+            # Unset leaves the decision to the migration
+            # (auth0002_role.legacy_role, auth0004_account_state) or the
+            # password to the prompt.
+            assert default in ("", None)
+            continue
+        if key == "AUTH_LANDING_ENDPOINT":
+            # A product's config.py sets it, and inject_config leaves it
+            # alone so that value stands on a framework without schemas.
+            # Unset, landing_url falls back to the same endpoint.
+            assert key not in app.config
+            assert default == "public.index"
             continue
         if key == "AUTH_LOGIN_LAYOUT":
             # An empty layout is None in app.config, which shell('login')
@@ -110,3 +129,28 @@ def test_the_cookie_lasts_the_resolved_days_over_a_stale_environment(
 
     assert app.config["AUTH_REMEMBER_DAYS"] == 7
     assert app.config["REMEMBER_COOKIE_DURATION"] == timedelta(days=7)
+
+
+@pytest.mark.parametrize("value", ["pending", "disabled", ""])
+def test_an_inactive_account_is_pending_disabled_or_undecided(declared, value):
+    param = declared.params["AUTH_MIGRATION_INACTIVE_ACCOUNTS"]
+    assert param.convert(value) == value
+    assert param.bind == "deploy"
+
+
+def test_an_inactive_account_read_as_anything_else_is_refused(declared):
+    with pytest.raises(schema.ParamError, match="got 'closed'"):
+        declared.params["AUTH_MIGRATION_INACTIVE_ACCOUNTS"].convert("closed")
+
+
+def test_the_landing_endpoint_is_an_endpoint(declared):
+    param = declared.params["AUTH_LANDING_ENDPOINT"]
+    assert param.convert("marketplace.index") == "marketplace.index"
+    with pytest.raises(schema.ParamError):
+        param.convert("/marketplace")
+
+
+def test_the_new_user_password_is_a_secret_the_deployment_gives(declared):
+    param = declared.params["AUTH_NEW_USER_PASSWORD"]
+    assert param.secret
+    assert param.bind == "deploy"

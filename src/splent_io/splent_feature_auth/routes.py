@@ -60,9 +60,11 @@ def landing_url():
     "/" collides with it), so resolving its endpoint unconditionally raises
     BuildError and turns login into a 500. Products can name their own
     landing endpoint via AUTH_LANDING_ENDPOINT; otherwise `public.index` is
-    tried first for backwards compatibility, then the site root.
+    tried first for backwards compatibility, then the site root. Read with
+    ``or``: a framework that resolves the schema puts the key in app.config
+    whatever the product says, and an empty value is the default too.
     """
-    endpoint = current_app.config.get("AUTH_LANDING_ENDPOINT", "public.index")
+    endpoint = current_app.config.get("AUTH_LANDING_ENDPOINT") or "public.index"
     try:
         return url_for(endpoint)
     except BuildError:

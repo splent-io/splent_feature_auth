@@ -62,7 +62,6 @@ set-service-account = { usage = "EMAIL [OPTIONS]", help = "Mark ANY account as o
 [tool.splent.contract.requires]
 features = []
 env_vars = ["AUTH_FOOTER_LOGIN", "AUTH_LOGIN_LAYOUT", "AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS", "AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS", "AUTH_LOGIN_MAX_ATTEMPTS", "AUTH_LOGIN_WINDOW_SECONDS", "AUTH_LOGOUT_GET", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN", "AUTH_PASSWORD_BREACH_CHECK", "AUTH_PASSWORD_BREACH_TIMEOUT", "AUTH_PASSWORD_BREACH_URL", "AUTH_PASSWORD_CONFIRM", "AUTH_PASSWORD_MIN_LENGTH", "AUTH_REAUTH_SECONDS", "AUTH_REMEMBER_DAYS", "AUTH_REQUIRE_VERIFIED_EMAIL"]
-config_keys = ["AUTH_LANDING_ENDPOINT"]
 signals  = []
 
 [tool.splent.contract.extensible]
@@ -97,6 +96,19 @@ AUTH_LOGIN_LAYOUT = ""
 # the migration when it starts.
 # Changing it afterwards changes nothing, since that migration has already run.
 AUTH_MIGRATION_LEGACY_ROLE = ""
+# Read once, by the migration that split active into switched off and
+# verified (auth0004_account_state), as what an inactive account was:
+# "pending", waiting for its confirmation link, or "disabled", switched off
+# by an administrator. Empty lets the migration decide, from whether the
+# product confirms addresses. Brought into the environment the migration
+# reads like AUTH_MIGRATION_LEGACY_ROLE above, and changing it afterwards
+# changes nothing.
+AUTH_MIGRATION_INACTIVE_ACCOUNTS = ""
+# Where logging in and out sends a reader who asked for no page in
+# particular. A product without the public feature (a storefront that owns
+# "/") names its own home; an endpoint the product does not have sends the
+# reader to "/".
+AUTH_LANDING_ENDPOINT = "public.index"
 # The login throttle. Failures are counted in the product's database, so
 # every worker and every container shares one count (see throttle.py). An
 # account is counted however its address is spelled. Setting one of the
@@ -175,6 +187,8 @@ AUTH_NAV_LOGIN = { type = "bool", bind = "runtime", label = "Log in link in the 
 AUTH_FOOTER_LOGIN = { type = "bool", bind = "runtime", label = "Log in link in the footer", help = "A quiet way in from the footer, for sites that keep it out of the nav." }
 AUTH_LOGIN_LAYOUT = { type = "template", bind = "derivation", help = "The shell the sign-in page renders in. Empty means the application shell." }
 AUTH_MIGRATION_LEGACY_ROLE = { type = "str", pattern = "admin|staff|user", bind = "deploy", help = "The role the migration that introduced roles gives every existing account." }
+AUTH_MIGRATION_INACTIVE_ACCOUNTS = { type = "str", pattern = "pending|disabled", bind = "deploy", help = "What the migration that split active reads an inactive account as: pending (waiting for its link) or disabled. Empty lets it decide." }
+AUTH_LANDING_ENDPOINT = { type = "endpoint", bind = "derivation", help = "Where logging in and out sends a reader who asked for no page. An endpoint the product does not have sends them to /." }
 AUTH_LOGIN_MAX_ATTEMPTS = { type = "int", min = 0, bind = "deploy", help = "Failed logins allowed from one address against one account in a window. 0 turns the check off." }
 AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS = { type = "int", min = 0, bind = "deploy", help = "Failed logins allowed against one account from every address together. 0 turns the check off." }
 AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS = { type = "int", min = 0, bind = "deploy", help = "Failed logins allowed from one address against every account together. 0 turns the check off." }
@@ -198,3 +212,9 @@ AUTH_LOGOUT_GET = { type = "bool", bind = "derivation", help = "Whether a plain 
 # publishing (User.may_act_sensitively). Declared here alone: a bool has no
 # word for "unset", so [tool.splent.config] cannot give it a default.
 AUTH_REQUIRE_VERIFIED_EMAIL = { type = "bool", bind = "derivation", help = "Whether an account whose address nobody confirmed is kept out of sign-in. Unset: only when a feature that confirms addresses is installed." }
+# The password create-user gives the new account, for a script that must not
+# put it on the command line, where the shell history and the process list
+# keep it. Click reads it from the environment when the command runs. A
+# credential, so it has no default and is declared here alone: a line in
+# [tool.splent.config] would land in every product's .env.
+AUTH_NEW_USER_PASSWORD = { type = "secret", help = "The password feature:auth create-user gives the new account when --password is left out, read when the command runs." }

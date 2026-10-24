@@ -58,3 +58,12 @@ def test_unresolvable_endpoint_degrades_to_the_root(endpoint):
     app = _app(AUTH_LANDING_ENDPOINT=endpoint)
     with app.test_request_context():
         assert landing_url() == "/"
+
+
+def test_an_empty_endpoint_is_the_default():
+    """A framework that reads the schema puts the key in app.config even when
+    nobody set it, and an empty value must not reach url_for."""
+    app = _app(AUTH_LANDING_ENDPOINT="")
+    app.add_url_rule("/home", endpoint="public.index", view_func=lambda: "")
+    with app.test_request_context():
+        assert landing_url() == "/home"
