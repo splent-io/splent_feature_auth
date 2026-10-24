@@ -4,6 +4,12 @@ auth feature configuration.
 Injects environment variables into Flask app.config.
 Add your feature's env vars here so the framework can track them.
 
+[tool.splent.config_schema] in pyproject.toml declares each one's type and
+range. A framework that reads it (1.22.0 and later) resolves them itself
+right after inject_config, so a value of the wrong type or out of range
+stops the start there instead of keeping the default below or being brought
+into range. An older one leaves them to this module.
+
 To regenerate from source code: splent feature:inject-config splent_feature_auth
 """
 
@@ -113,9 +119,8 @@ def inject_config(app):
             "AUTH_REQUIRE_VERIFIED_EMAIL": _tristate(require_verified),
             # Days a "Remember me" cookie keeps a browser signed in. 0 takes
             # the box off the login form and never sets the cookie.
-            # Flask-Login's own default was a year, and nothing ended it.
+            # init_feature sets the cookie's life from it (remember_for).
             "AUTH_REMEMBER_DAYS": remember_days,
-            "REMEMBER_COOKIE_DURATION": timedelta(days=remember_days or 1),
             # Whether a plain GET of /logout still signs out, as it always
             # did, for the links that are not forms yet (a shell's menu
             # entry, another feature's). Off, the GET shows a page with a
@@ -125,6 +130,23 @@ def inject_config(app):
             "AUTH_LOGOUT_GET": _tristate(logout_get) is not False,
         }
     )
+
+
+def remember_for(app) -> None:
+    """Flask-Login's REMEMBER_COOKIE_DURATION, from AUTH_REMEMBER_DAYS.
+
+    Flask-Login's own default was a year, and nothing ended it. A product
+    that sets 0 takes the box off the login form, and the duration is then
+    a day, never that year.
+
+    Called from init_feature, not inject_config. A framework that reads
+    [tool.splent.config_schema] resolves AUTH_REMEMBER_DAYS right after
+    inject_config, and the product's value beats a docker/.env merged before
+    the product changed it. Read from the environment, the cookie could
+    outlive the days the product set.
+    """
+    days = app.config.get("AUTH_REMEMBER_DAYS", DEFAULT_REMEMBER_DAYS)
+    app.config["REMEMBER_COOKIE_DURATION"] = timedelta(days=days or 1)
 
 
 def _tristate(value) -> bool | None:

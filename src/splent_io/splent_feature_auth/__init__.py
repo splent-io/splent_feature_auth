@@ -28,6 +28,10 @@ def init_feature(app):
     from .throttle import configure_from_app as configure_login_throttle
 
     configure_login_throttle(app)
+    # ...and the "Remember me" cookie lasts the days the product set.
+    from .config import remember_for
+
+    remember_for(app)
     # Every deletion of an account, whoever makes it, tells the features
     # holding rows for it first (the user-deleting signal).
     announce_account_deletions()

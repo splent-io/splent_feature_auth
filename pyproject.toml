@@ -123,10 +123,12 @@ AUTH_LOGIN_WINDOW_SECONDS = 900
 # The password policy (passwords.py). The accounts screen, My account and
 # the create-user and set-password commands apply it, and so does another
 # feature's form (a sign-up, a reset link) that sets passwords through it.
-# The shortest password accepted, from 8 to 128. A lower value becomes 8 and
-# a higher one 128, with a warning in the log, and no password longer than
-# 128 characters can be set. It applies when a password is set, never at
-# login, so an account whose password is shorter keeps signing in with it.
+# The shortest password accepted, from 8 to 128. A framework that reads the
+# schema below refuses any other value at boot; an older one makes a lower
+# value 8 and a higher one 128, with a warning in the log. No password
+# longer than 128 characters can be set. It applies when a password is set,
+# never at login, so an account whose password is shorter keeps signing in
+# with it.
 AUTH_PASSWORD_MIN_LENGTH = 8
 # Whether the forms that follow the policy ask for a new password twice. It
 # adds the second box where such a form would ask once, and My account always
@@ -147,16 +149,6 @@ AUTH_PASSWORD_BREACH_TIMEOUT = 3
 # this recent, and otherwise for the password (or a provider the account
 # signs in with) again on /account/reauthenticate.
 AUTH_REAUTH_SECONDS = 900
-# Whether an account whose address nobody confirmed is kept out of sign-in.
-# Empty keeps it out exactly when a feature that confirms addresses
-# (confirmemail) is installed, which is what auth always did. true keeps it
-# out regardless; false lets unverified accounts sign in even with one. An
-# account switched off by an administrator stays out whatever this says. An
-# account carried over from an older site (account_origin "legacy_v2") signs
-# in unconfirmed whatever this says, and confirms its address before
-# changing it, connecting a provider, creating a token that writes or
-# publishing (User.may_act_sensitively).
-AUTH_REQUIRE_VERIFIED_EMAIL = ""
 # Days a "Remember me" cookie keeps a browser signed in. 0 takes the box off
 # the login form. Every session and cookie also ends with a new password,
 # when the account is switched off and with "Sign out everywhere else".
@@ -167,3 +159,41 @@ AUTH_REMEMBER_DAYS = 30
 # that signs out by POST, so a link or an image on another site cannot sign
 # anyone out. auth 2.0 turns it off.
 AUTH_LOGOUT_GET = true
+
+# ── Parameters ────────────────────────────────────────────────────────────
+# The type and limits of each key above, which product:validate checks a
+# product's value against and the framework (1.22.0 and later) resolves at
+# boot: default < product < environment, a value of the wrong type or out of
+# range stopping the start instead of falling back to the default. An older
+# framework ignores it. runtime: the settings panel may change it, and wins
+# over the environment; deploy: the deployment's .env decides it;
+# derivation: the product decides it, and an environment that changes it is
+# drift.
+[tool.splent.config_schema]
+AUTH_NAV_LOGIN = { type = "bool", bind = "runtime", label = "Log in link in the header", help = "The way in at the far right of the public nav. Off suits a site where staff reach the panel by typing the URL." }
+AUTH_FOOTER_LOGIN = { type = "bool", bind = "runtime", label = "Log in link in the footer", help = "A quiet way in from the footer, for sites that keep it out of the nav." }
+AUTH_LOGIN_LAYOUT = { type = "template", bind = "derivation", help = "The shell the sign-in page renders in. Empty means the application shell." }
+AUTH_MIGRATION_LEGACY_ROLE = { type = "str", pattern = "admin|staff|user", bind = "deploy", help = "The role the migration that introduced roles gives every existing account." }
+AUTH_LOGIN_MAX_ATTEMPTS = { type = "int", min = 0, bind = "deploy", help = "Failed logins allowed from one address against one account in a window. 0 turns the check off." }
+AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS = { type = "int", min = 0, bind = "deploy", help = "Failed logins allowed against one account from every address together. 0 turns the check off." }
+AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS = { type = "int", min = 0, bind = "deploy", help = "Failed logins allowed from one address against every account together. 0 turns the check off." }
+AUTH_LOGIN_WINDOW_SECONDS = { type = "int", min = 1, bind = "deploy", help = "The window the three budgets are counted over, in seconds." }
+AUTH_PASSWORD_MIN_LENGTH = { type = "int", min = 8, max = 128, bind = "derivation", help = "The shortest password accepted when one is set: sign-up, reset, My account and the accounts screen." }
+AUTH_PASSWORD_CONFIRM = { type = "bool", bind = "derivation", help = "Whether the forms that follow the policy ask for a new password twice." }
+AUTH_PASSWORD_BREACH_CHECK = { type = "bool", bind = "derivation", help = "Whether a password found in a known data breach is refused, asking Have I Been Pwned's range API." }
+AUTH_PASSWORD_BREACH_URL = { type = "url", pattern = "https?://.+", bind = "deploy", help = "The range API the breach check asks." }
+AUTH_PASSWORD_BREACH_TIMEOUT = { type = "float", min = 0.1, bind = "deploy", help = "Seconds the breach check waits before letting the password through." }
+AUTH_REAUTH_SECONDS = { type = "int", min = 1, bind = "derivation", help = "Seconds a sign-in counts as recent for what asks for one." }
+AUTH_REMEMBER_DAYS = { type = "int", min = 0, bind = "derivation", help = "Days a Remember me cookie keeps a browser signed in. 0 takes the box off the login form." }
+AUTH_LOGOUT_GET = { type = "bool", bind = "derivation", help = "Whether a plain GET of /logout still signs out. auth 2.0 turns it off." }
+# Whether an account whose address nobody confirmed is kept out of sign-in.
+# Unset keeps it out exactly when a feature that confirms addresses
+# (confirmemail) is installed, which is what auth always did. true keeps it
+# out regardless; false lets unverified accounts sign in even with one. An
+# account switched off by an administrator stays out whatever this says. An
+# account carried over from an older site (account_origin "legacy_v2") signs
+# in unconfirmed whatever this says, and confirms its address before
+# changing it, connecting a provider, creating a token that writes or
+# publishing (User.may_act_sensitively). Declared here alone: a bool has no
+# word for "unset", so [tool.splent.config] cannot give it a default.
+AUTH_REQUIRE_VERIFIED_EMAIL = { type = "bool", bind = "derivation", help = "Whether an account whose address nobody confirmed is kept out of sign-in. Unset: only when a feature that confirms addresses is installed." }
