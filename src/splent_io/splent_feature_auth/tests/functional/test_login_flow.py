@@ -19,10 +19,12 @@ def test_login_success(test_client, auth_test_user):
     response = test_client.post(
         "/login",
         data={"email": "user1@example.com", "password": "1234"},
-        follow_redirects=True,
     )
-    assert response.status_code == 200
-    assert response.request.path != url_for("auth.login")
+    # Where it lands is the product's landing page, which another feature
+    # may serve; what auth owes is a way out of the form, signed in.
+    assert response.status_code == 302
+    assert response.headers["Location"] != url_for("auth.login")
+    assert test_client.get("/account").status_code == 200
 
 
 def test_login_unsuccessful_bad_email(test_client):

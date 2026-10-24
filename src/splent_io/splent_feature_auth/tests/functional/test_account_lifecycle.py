@@ -222,6 +222,8 @@ def test_no_way_to_a_panel_the_account_cannot_open(logged_in_client, panel_answe
 
 
 def test_the_way_back_to_the_panel_for_those_it_lets_in(logged_in_client, panel_answer):
+    if "admin.dashboard" not in logged_in_client.application.view_functions:
+        pytest.skip("the app under test has no admin panel")
     panel_answer(_PanelSaysYes)
     response = logged_in_client.get("/account")
     assert b'<li class="breadcrumb-item"><a href="/admin">' in response.data
