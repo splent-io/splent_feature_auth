@@ -242,6 +242,40 @@ where nothing could confirm it. `AUTH_MIGRATION_INACTIVE_ACCOUNTS`
 the table when two accounts would share a canonical address, naming them.
 The downgrade puts `active` back from the two columns.
 
+## E-mail confirmation, as a plug-in
+
+Public sign-up opens the account at once, unless the product installs a
+feature that confirms the address first. That is a contract auth defines,
+and confirmemail implements: a feature that confirms addresses registers a
+service named `ConfirmemailService` (`services.EMAIL_CONFIRMATION_SERVICE`)
+from its `init_feature` and listens to `user-registered` to send its mail.
+
+```python
+from splent_framework.services.service_locator import register_service
+
+
+def init_feature(app):
+    register_service(app, "ConfirmemailService", ConfirmemailService)
+```
+
+While it is registered (`services.email_confirmation_installed()`), a new
+account starts unverified and, unless `AUTH_REQUIRE_VERIFIED_EMAIL` says
+otherwise, cannot sign in until the feature marks it verified as the link
+is followed (`confirm_email_with_token`, which never switches an account
+on). It may offer `send_confirmation(user, wait=True)`, which the login
+calls to mail a new link, and moves an account to a new address with
+`send_email_change(user, old_email)` and `confirm_email_change_with_token`.
+
+The login says why an account with the right password stays out, and
+nothing more to anyone else:
+
+| The account | The login says |
+|---|---|
+| Waits for a new password | "Your account needs a new password before you sign in again", with a link mailed where a feature resets passwords, else "Ask an administrator to set one" |
+| Waits for its confirmation, with a confirmation feature | "This account is not active yet. Follow the link in the confirmation email we sent you.", and a new link goes out |
+| Is closed otherwise | "This account is not active. Ask an administrator to activate it." |
+| Any, with a wrong password | "Invalid credentials", so the message says nothing about an address to someone who does not hold the account |
+
 ## Where an account came from
 
 `account_origin` says where the account was opened: `local` (sign-up, the
@@ -464,6 +498,16 @@ the unique key, which is told apart by the name the database gives it
 (`errors.violated_key`), never by the driver's wording, and becomes
 `EmailTaken`. A sign-up that races another for one address still gets the
 `IntegrityError` it always did, which signup reads.
+
+`AccountInUseError` is what is left when rows still point at an account
+after every receiver of `user-deleting` ran, and the database refuses the
+deletion: its `table` names the table in the way when the database says.
+The accounts screen shows it as a message ("... was not deleted because
+records in <table> still belong to it. Deactivate the account instead, or
+remove those records first."), and the admin panel's generic delete gives
+the same advice. Switching an account off keeps its records readable, which
+is what most cases want. An owner deleting their own account is told,
+without the table, that part of what they published has to stay.
 
 ## Signals
 
