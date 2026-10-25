@@ -76,7 +76,12 @@ shows them.
 | `auth_my_account` | Sidebar | `account` | 50 | `auth.my_account` | Every signed-in account |
 | `logout` | Sidebar | `account` | 900 | `auth.logout` | Every signed-in account |
 | `user_login` | User menu | `anonymous` | 10 | `auth.login` | Visitors who are not signed in |
+| `user_my_account` | User menu | `account` | 50 | `auth.my_account` | Every signed-in account |
 | `user_logout` | User menu | `account` | 900 | `auth.logout` | Every signed-in account |
+
+Both My account entries are current on its pages (confirming the address,
+proving who you are, deleting the account, the export) and carry the badge
+of an account carried over whose address waits for its confirmation.
 
 A product hides or reorders them by key, without overriding a template.
 
@@ -363,6 +368,52 @@ id.
 but for the reader's language. While `AUTH_LOGOUT_GET` is on (the default
 for this minor) a GET still signs out, for the links that are not forms
 yet. Off, a GET shows a page whose button signs out by POST.
+
+## My account
+
+`/account` is every signed-in person's: the address (a new one needs the
+current password, and waits for its link where addresses are confirmed),
+the password, "Sign out everywhere else", and two rights.
+
+- **Your data** (`/account/export`) hands its owner one JSON file: what
+  auth keeps of the account (never its password, tokens or session
+  version) under `account`, and under its own key the part of every feature
+  that registered an exporter (`account_data.py`). profile adds `profile`.
+  A part that fails is logged and named in `incomplete`; the rest is
+  exported all the same. A feature adds its part from `init_feature`:
+
+  ```python
+  from splent_io.splent_feature_auth.account_data import register_account_exporter
+
+  register_account_exporter("reports", lambda user: [r.to_dict() for r in reports_of(user)])
+  ```
+
+- **Delete your account** (`/account/delete`) asks for the address typed
+  again (the word DELETE for an account without one), and goes through the
+  `user-deleting` signal like every deletion, so each feature removes what
+  is its own or keeps it without the account. The only administrator left
+  switched on cannot delete itself (`LastAdministrator`), and rows the
+  database still will not let go of (a published dataset, whose DOI is
+  permanent) are said, with nothing deleted. `AUTH_SELF_DELETION = false`
+  takes the page away, for accounts an institution hands out and takes
+  back.
+
+Both ask for a recent sign-in (`AUTH_REAUTH_SECONDS`), so a session left
+open on a shared machine neither deletes the account nor hands its data
+over. When the product has legal, both stay open while a legal text waits
+to be accepted, as the rights they are.
+
+## Refusals
+
+What the service refuses is an exception of `errors.py`: `EmailTaken`,
+`WrongPassword`, `RecentSignInRequired`, `EmailConfirmationRequired`,
+`LastAdministrator`, `AccountInUseError`. Each is a `ValueError` with a
+`code` and a message marked for the catalog, so `str(exc)` reads in the
+request's language. Two requests that take the same address at once meet
+the unique key, which is told apart by the name the database gives it
+(`errors.violated_key`), never by the driver's wording, and becomes
+`EmailTaken`. A sign-up that races another for one address still gets the
+`IntegrityError` it always did, which signup reads.
 
 ## Signals
 

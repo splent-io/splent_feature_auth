@@ -13,6 +13,12 @@ from splent_io.splent_feature_auth.services import AuthenticationService
 auth_bp = create_blueprint(__name__)
 
 
+def N_(message: str) -> str:
+    """Mark a message for the catalog (pybabel reads N_). It is translated
+    where it is shown, so the constant stays the English text."""
+    return message
+
+
 def init_feature(app):
     from splent_framework.settings.settings_schema import register_settings
 
@@ -95,7 +101,7 @@ def init_feature(app):
     # so every protected page answered 500 to anyone not logged in. The
     # category names a Bootstrap alert, since the default "message" styles as
     # nothing in either shell.
-    login_manager.login_message = "Please log in to access this page."
+    login_manager.login_message = N_("Please log in to access this page.")
     login_manager.localize_callback = gettext
     login_manager.login_message_category = "warning"
 
@@ -106,6 +112,7 @@ def init_feature(app):
     app.login_manager = login_manager
 
     _register_menus()
+    _keep_the_rights_open()
 
 
 def user_for_session(session_id):
@@ -168,7 +175,7 @@ def _register_menus():
         section="account",
         order=50,
         badge=_unconfirmed_badge,
-        match=("auth.my_account", "auth.confirm_email", "auth.reauthenticate"),
+        match=_MY_ACCOUNT_PAGES,
     )
     register_menu_item(
         "logout",
@@ -199,6 +206,18 @@ def _register_menus():
         section="anonymous",
         order=10,
     )
+    # My account in the user menu too, where the shell keeps what is about
+    # the person signed in (ID-13).
+    register_user_menu_item(
+        "user_my_account",
+        _l("My account"),
+        endpoint="auth.my_account",
+        icon="settings",
+        section="account",
+        order=50,
+        badge=_unconfirmed_badge,
+        match=_MY_ACCOUNT_PAGES,
+    )
     register_user_menu_item(
         "user_logout",
         _l("Log out"),
@@ -207,6 +226,44 @@ def _register_menus():
         section="account",
         order=900,
     )
+
+
+#: The pages My account is current on.
+_MY_ACCOUNT_PAGES = (
+    "auth.my_account",
+    "auth.confirm_email",
+    "auth.reauthenticate",
+    "auth.delete_account",
+    "auth.export_account",
+)
+
+#: The pages an account must still open while it has a legal text to
+#: accept: deleting it and taking its data are its rights either way.
+_ALWAYS_OPEN = ("auth.delete_account", "auth.export_account")
+
+_LEGAL_REGISTRY = "splent_io.splent_feature_legal.registry"
+
+
+def _keep_the_rights_open() -> None:
+    """Tell legal, when the product has it, that deleting the account and
+    exporting its data stay open while a legal text waits to be accepted.
+
+    Looked up by name: legal is optional, and an import statement would
+    make it a requirement of the contract.
+    """
+    import importlib
+
+    try:
+        registry = importlib.import_module(_LEGAL_REGISTRY)
+    except ModuleNotFoundError as e:
+        if e.name and _LEGAL_REGISTRY.startswith(e.name):
+            return
+        raise
+    register = getattr(registry, "register_gate_exemption", None)
+    if register is None:
+        return
+    for endpoint in _ALWAYS_OPEN:
+        register(endpoint)
 
 
 def _unconfirmed_badge():

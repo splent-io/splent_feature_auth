@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-09-03 12:07+0000\n"
+"POT-Creation-Date: 2026-10-25 02:57+0000\n"
 "PO-Revision-Date: 2026-08-10 00:00+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -16,35 +16,17 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.17.0\n"
 
-#: src/splent_io/splent_feature_auth/__init__.py:52
+#: src/splent_io/splent_feature_auth/__init__.py:104
 msgid "Please log in to access this page."
 msgstr "Inicia sesión para acceder a esta página."
 
-#: src/splent_io/splent_feature_auth/forms.py:42
-msgid "Enter a valid email address."
-msgstr "Escribe una dirección de correo válida."
-
-#: src/splent_io/splent_feature_auth/forms.py:52
-#: src/splent_io/splent_feature_auth/forms.py:81
-#: src/splent_io/splent_feature_auth/forms.py:95
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:35
-msgid "Email"
-msgstr "Correo"
-
-#: src/splent_io/splent_feature_auth/forms.py:53
-#: src/splent_io/splent_feature_auth/forms.py:83
-msgid "Password"
-msgstr "Contraseña"
-
-#: src/splent_io/splent_feature_auth/forms.py:54
-msgid "Remember me"
-msgstr "No cerrar la sesión"
-
-#: src/splent_io/splent_feature_auth/forms.py:59
-#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:17
-#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:23
+#: src/splent_io/splent_feature_auth/__init__.py:164
+#: src/splent_io/splent_feature_auth/__init__.py:203
+#: src/splent_io/splent_feature_auth/forms.py:63
+#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:19
+#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:25
 #: src/splent_io/splent_feature_auth/templates/hooks/anonymous_sidebar_items.html:7
 #: src/splent_io/splent_feature_auth/templates/hooks/footer_login.html:7
 #: src/splent_io/splent_feature_auth/templates/hooks/navbar_anonymous.html:1
@@ -52,99 +34,34 @@ msgstr "No cerrar la sesión"
 msgid "Log in"
 msgstr "Entrar"
 
-#: src/splent_io/splent_feature_auth/forms.py:70
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:47
-msgid "Administrator"
-msgstr "Administrador"
+#: src/splent_io/splent_feature_auth/__init__.py:172
+#: src/splent_io/splent_feature_auth/__init__.py:213
+#: src/splent_io/splent_feature_auth/hooks.py:52
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:8
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:34
+#: src/splent_io/splent_feature_auth/templates/auth/delete_account.html:9
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:9
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:16
+#: src/splent_io/splent_feature_auth/templates/auth/reauthenticate.html:8
+#: src/splent_io/splent_feature_auth/templates/hooks/my_account_sidebar_item.html:4
+msgid "My account"
+msgstr "Mi cuenta"
 
-#: src/splent_io/splent_feature_auth/forms.py:71
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:48
-msgid "Staff"
-msgstr "Personal docente"
+#: src/splent_io/splent_feature_auth/__init__.py:182
+#: src/splent_io/splent_feature_auth/__init__.py:223
+#: src/splent_io/splent_feature_auth/templates/auth/logout.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/logout.html:7
+#: src/splent_io/splent_feature_auth/templates/auth/logout.html:14
+#: src/splent_io/splent_feature_auth/templates/auth/reauthenticate.html:55
+#: src/splent_io/splent_feature_auth/templates/hooks/authenticated_sidebar_items.html:4
+#: src/splent_io/splent_feature_auth/templates/hooks/footer_login.html:5
+#: src/splent_io/splent_feature_auth/templates/hooks/navbar_authenticated.html:3
+#: src/splent_io/splent_feature_auth/templates/hooks/public_nav.html:8
+msgid "Log out"
+msgstr "Salir"
 
-#: src/splent_io/splent_feature_auth/forms.py:72
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:49
-msgid "User"
-msgstr "Usuario"
-
-#: src/splent_io/splent_feature_auth/forms.py:89
-#: src/splent_io/splent_feature_auth/forms.py:96
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:36
-msgid "Role"
-msgstr "Rol"
-
-#: src/splent_io/splent_feature_auth/forms.py:90
-#: src/splent_io/splent_feature_auth/forms.py:97
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:54
-msgid "Active"
-msgstr "Activa"
-
-#: src/splent_io/splent_feature_auth/forms.py:91
-msgid "Create account"
-msgstr "Crear cuenta"
-
-#: src/splent_io/splent_feature_auth/forms.py:99
-msgid "New password"
-msgstr "Nueva contraseña"
-
-#: src/splent_io/splent_feature_auth/forms.py:101
-msgid "Leave it blank to keep the current one."
-msgstr "Déjala en blanco para conservar la actual."
-
-#: src/splent_io/splent_feature_auth/forms.py:103
-msgid "Save changes"
-msgstr "Guardar cambios"
-
-#: src/splent_io/splent_feature_auth/routes.py:77
-msgid "Invalid credentials"
-msgstr "Credenciales incorrectas"
-
-#: src/splent_io/splent_feature_auth/routes.py
-msgid "Too many failed attempts. Wait a few minutes and try again."
-msgstr "Demasiados intentos fallidos. Espera unos minutos y vuelve a intentarlo."
-
-#: src/splent_io/splent_feature_auth/routes.py:112
-msgid "You cannot deactivate your own account."
-msgstr "No puedes desactivar tu propia cuenta."
-
-#: src/splent_io/splent_feature_auth/routes.py:114
-msgid "You cannot take the administrator role away from yourself."
-msgstr "No puedes quitarte a ti mismo el rol de administrador."
-
-#: src/splent_io/splent_feature_auth/routes.py:143
-#, python-format
-msgid "Account %(email)s created."
-msgstr "Cuenta %(email)s creada."
-
-#: src/splent_io/splent_feature_auth/routes.py:173
-#, python-format
-msgid "Account %(email)s updated."
-msgstr "Cuenta %(email)s actualizada."
-
-#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:36
-msgid "Your email address"
-msgstr "Tu dirección de correo"
-
-#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:44
-msgid "Your password"
-msgstr "Tu contraseña"
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:3
-msgid "Edit account"
-msgstr "Editar cuenta"
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:3
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:18
-msgid "New account"
-msgstr "Nueva cuenta"
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:5
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:10
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:3
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:8
-msgid "Admin"
-msgstr "Administración"
-
+#: src/splent_io/splent_feature_auth/__init__.py:193
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:11
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:3
 #: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:9
@@ -153,232 +70,7 @@ msgstr "Administración"
 msgid "Users"
 msgstr "Usuarios"
 
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:42
-msgid ""
-"Administrators manage the whole panel, staff edit content, users only read "
-"what is published."
-msgstr ""
-"Los administradores gestionan todo el panel, el personal docente edita el "
-"contenido y los usuarios solo leen lo publicado."
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:59
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:37
-msgid "Status"
-msgstr "Estado"
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:64
-msgid "An inactive account cannot log in and its open sessions end."
-msgstr "Una cuenta inactiva no puede iniciar sesión y sus sesiones abiertas terminan."
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:70
-msgid "Cancel"
-msgstr "Cancelar"
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:38
-msgid "Created"
-msgstr "Creada"
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:39
-msgid "Actions"
-msgstr "Acciones"
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:45
-msgid "you"
-msgstr "tú"
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:55
-msgid "Inactive"
-msgstr "Inactiva"
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:59
-msgid "Edit"
-msgstr "Editar"
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:68
-msgid "There are no accounts yet."
-msgstr "Todavía no hay cuentas."
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:69
-msgid "Create the first one."
-msgstr "Crea la primera."
-
-#: src/splent_io/splent_feature_auth/templates/hooks/anonymous_sidebar_items.html:2
-msgid "Let's get started!"
-msgstr "Empecemos"
-
-#: src/splent_io/splent_feature_auth/templates/hooks/authenticated_sidebar_items.html:4
-#: src/splent_io/splent_feature_auth/templates/hooks/footer_login.html:5
-#: src/splent_io/splent_feature_auth/templates/hooks/navbar_authenticated.html:3
-#: src/splent_io/splent_feature_auth/templates/hooks/public_nav.html:8
-msgid "Log out"
-msgstr "Salir"
-
-#: src/splent_io/splent_feature_auth/templates/hooks/footer_login.html:4
-msgid "Admin panel"
-msgstr "Panel de administración"
-
-msgid "Current password"
-msgstr "Contraseña actual"
-
-msgid "Only needed to set a new password."
-msgstr "Solo hace falta para poner una nueva."
-
-msgid "Leave it blank to keep the one you have."
-msgstr "Déjala en blanco para conservar la que tienes."
-
-msgid "Repeat the new password"
-msgstr "Repite la nueva contraseña"
-
-msgid "Type your current password to change it."
-msgstr "Escribe tu contraseña actual para cambiarla."
-
-msgid "The two passwords are not the same."
-msgstr "Las dos contraseñas no coinciden."
-
-msgid "My account"
-msgstr "Mi cuenta"
-
-msgid "Your password was changed."
-msgstr "Tu contraseña ha cambiado."
-
-msgid "Your account was updated."
-msgstr "Tu cuenta se ha actualizado."
-
-msgid "The address you sign in with."
-msgstr "La dirección con la que inicias sesión."
-
-msgid "Change your password"
-msgstr "Cambiar tu contraseña"
-
-msgid "You cannot delete your own account."
-msgstr "No puedes borrar tu propia cuenta."
-
-#, python-format
-msgid "Account %(email)s was deleted."
-msgstr "La cuenta %(email)s se ha borrado."
-
-#, python-format
-msgid "Delete %(email)s for good?"
-msgstr "¿Borrar %(email)s definitivamente?"
-
-msgid "Delete"
-msgstr "Borrar"
-
-msgid ""
-"This account is not active yet. Follow the link in the confirmation email we"
-" sent you."
-msgstr ""
-"Esta cuenta aún no está activa. Sigue el enlace del correo de confirmación "
-"que te enviamos."
-
-msgid "This account is not active. Ask an administrator to activate it."
-msgstr "Esta cuenta no está activa. Pide a un administrador que la active."
-
-#, python-format
-msgid ""
-"%(email)s was not deleted because records in %(table)s still belong to it. "
-"Deactivate the account instead, or remove those records first."
-msgstr ""
-"%(email)s no se ha borrado porque aún tiene registros en %(table)s. "
-"Desactiva la cuenta en su lugar o borra antes esos registros."
-
-#, python-format
-msgid ""
-"%(email)s was not deleted because other records still belong to it. "
-"Deactivate the account instead, or remove those records first."
-msgstr ""
-"%(email)s no se ha borrado porque aún tiene otros registros. Desactiva la "
-"cuenta en su lugar o borra antes esos registros."
-
-#: src/splent_io/splent_feature_auth/templates/auth/login_form.html
-msgid "or continue with"
-msgstr "o continúa con"
-
-#: src/splent_io/splent_feature_auth/passwords.py
-#, python-format
-msgid "The password needs at least %(count)d characters."
-msgstr "La contraseña necesita al menos %(count)d caracteres."
-
-#: src/splent_io/splent_feature_auth/forms.py
-msgid "Repeat the password"
-msgstr "Repite la contraseña"
-
-#: src/splent_io/splent_feature_auth/passwords.py
-#, python-format
-msgid "The password can have at most %(count)d characters."
-msgstr "La contraseña puede tener como máximo %(count)d caracteres."
-
-msgid "Email address confirmed"
-msgstr "Dirección de correo confirmada"
-
-msgid "Address"
-msgstr "Dirección"
-
-msgid ""
-"Where addresses are confirmed, an account whose address is not confirmed "
-"cannot log in. Tick it when you know the address is theirs."
-msgstr ""
-"Donde se confirman las direcciones, una cuenta cuya dirección no está "
-"confirmada no puede iniciar sesión. Márcalo cuando sepas que la dirección es"
-" suya."
-
-msgid "Waiting for confirmation"
-msgstr "Pendiente de confirmar"
-
-msgid "Your password was changed. Every other session of your account was closed."
-msgstr ""
-"Tu contraseña ha cambiado. Se han cerrado todas las demás sesiones de tu "
-"cuenta."
-
-msgid "Every other session of your account was closed."
-msgstr "Se han cerrado todas las demás sesiones de tu cuenta."
-
-#, python-format
-msgid "Do you want to log out of %(email)s?"
-msgstr "¿Quieres cerrar la sesión de %(email)s?"
-
-msgid "Sessions"
-msgstr "Sesiones"
-
-msgid ""
-"Signed in on a computer you no longer use, or lost a device? This closes "
-"every session of your account except this one, and forgets every \"Remember "
-"me\"."
-msgstr ""
-"¿Iniciaste sesión en un ordenador que ya no usas o has perdido un "
-"dispositivo? Esto cierra todas las sesiones de tu cuenta salvo esta y olvida"
-" todos los \"Recordarme\"."
-
-msgid "Sign out everywhere else"
-msgstr "Cerrar la sesión en todos los demás sitios"
-
-msgid "Needed to set a new password or a new address."
-msgstr "Necesaria para poner una contraseña o una dirección nuevas."
-
-#, python-format
-msgid ""
-"We sent a link to %(email)s. Your account keeps its address until you follow"
-" it."
-msgstr ""
-"Hemos enviado un enlace a %(email)s. Tu cuenta conserva su dirección hasta "
-"que lo sigas."
-
-msgid ""
-"The address you sign in with. A new one needs your current password, and "
-"applies when you follow the link we mail to it."
-msgstr ""
-"La dirección con la que inicias sesión. Para poner otra necesitas tu "
-"contraseña actual, y se aplica cuando sigues el enlace que le enviamos."
-
-msgid "The address you sign in with. A new one needs your current password."
-msgstr ""
-"La dirección con la que inicias sesión. Para poner otra necesitas tu "
-"contraseña actual."
-
-#, python-format
-msgid "Waiting for %(email)s to be confirmed. Follow the link we mailed to it."
-msgstr "Pendiente de confirmar %(email)s. Sigue el enlace que le hemos enviado."
-
+#: src/splent_io/splent_feature_auth/decorators.py:102
 #, python-format
 msgid ""
 "Confirm your email address first. Follow the link we mailed to %(email)s,"
@@ -387,12 +79,180 @@ msgstr ""
 "Confirma antes tu dirección de correo. Sigue el enlace que enviamos a "
 "%(email)s, o pide uno nuevo."
 
+#: src/splent_io/splent_feature_auth/decorators.py:151
 msgid "For your security, confirm it is you to go on."
 msgstr "Por tu seguridad, confirma que eres tú para continuar."
 
+#: src/splent_io/splent_feature_auth/errors.py:31
+msgid "The account could not be changed."
+msgstr "No se pudo cambiar la cuenta."
+
+#: src/splent_io/splent_feature_auth/errors.py:46
+msgid "Email is required."
+msgstr "La dirección de correo es obligatoria."
+
+#: src/splent_io/splent_feature_auth/errors.py:51
+msgid "Password is required."
+msgstr "La contraseña es obligatoria."
+
+#: src/splent_io/splent_feature_auth/errors.py:58
+msgid "That email already has an account."
+msgstr "Ya hay una cuenta con esa dirección de correo."
+
+#: src/splent_io/splent_feature_auth/errors.py:63
+msgid "The current password is not right."
+msgstr "La contraseña actual no es correcta."
+
+#: src/splent_io/splent_feature_auth/errors.py:71
+msgid "Sign in again to set a password or a new address."
+msgstr "Vuelve a iniciar sesión para poner una contraseña o un correo nuevo."
+
+#: src/splent_io/splent_feature_auth/errors.py:79
+msgid "Confirm your email address before changing it."
+msgstr "Confirma tu dirección de correo antes de cambiarla."
+
+#: src/splent_io/splent_feature_auth/errors.py:88
+msgid ""
+"You are the only administrator. Make someone else an administrator before"
+" you delete your account."
+msgstr ""
+"Eres el único administrador. Haz administrador a otra persona antes de "
+"borrar tu cuenta."
+
+#: src/splent_io/splent_feature_auth/errors.py:108
+#, python-format
+msgid ""
+"The account was not deleted because records in %(table)s still belong to "
+"it."
+msgstr "La cuenta no se borró porque aún le pertenecen registros de %(table)s."
+
+#: src/splent_io/splent_feature_auth/errors.py:116
+msgid "The account was not deleted because other records still belong to it."
+msgstr "La cuenta no se borró porque aún le pertenecen otros registros."
+
+#: src/splent_io/splent_feature_auth/forms.py:46
+msgid "Enter a valid email address."
+msgstr "Escribe una dirección de correo válida."
+
+#: src/splent_io/splent_feature_auth/forms.py:56
+#: src/splent_io/splent_feature_auth/forms.py:97
+#: src/splent_io/splent_feature_auth/forms.py:116
+#: src/splent_io/splent_feature_auth/forms.py:161
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:35
+msgid "Email"
+msgstr "Correo"
+
+#: src/splent_io/splent_feature_auth/forms.py:57
+#: src/splent_io/splent_feature_auth/forms.py:99
+#: src/splent_io/splent_feature_auth/forms.py:197
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:96
+msgid "Password"
+msgstr "Contraseña"
+
+#: src/splent_io/splent_feature_auth/forms.py:58
+msgid "Remember me"
+msgstr "No cerrar la sesión"
+
+#: src/splent_io/splent_feature_auth/forms.py:74
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:49
+msgid "Administrator"
+msgstr "Administrador"
+
+#: src/splent_io/splent_feature_auth/forms.py:75
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:50
+msgid "Staff"
+msgstr "Personal docente"
+
+#: src/splent_io/splent_feature_auth/forms.py:76
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:51
+msgid "User"
+msgstr "Usuario"
+
+#: src/splent_io/splent_feature_auth/forms.py:102
+msgid "Repeat the password"
+msgstr "Repite la contraseña"
+
+#: src/splent_io/splent_feature_auth/forms.py:104
+#: src/splent_io/splent_feature_auth/forms.py:117
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:36
+msgid "Role"
+msgstr "Rol"
+
+#: src/splent_io/splent_feature_auth/forms.py:105
+#: src/splent_io/splent_feature_auth/forms.py:118
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:60
+msgid "Active"
+msgstr "Activa"
+
+#: src/splent_io/splent_feature_auth/forms.py:106
+#: src/splent_io/splent_feature_auth/forms.py:120
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:54
+msgid "Service account"
+msgstr "Cuenta de servicio"
+
+#: src/splent_io/splent_feature_auth/forms.py:107
+#: src/splent_io/splent_feature_auth/forms.py:121
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:58
+msgid "Must choose a new password"
+msgstr "Debe elegir una contraseña nueva"
+
+#: src/splent_io/splent_feature_auth/forms.py:108
+msgid "Create account"
+msgstr "Crear cuenta"
+
+#: src/splent_io/splent_feature_auth/forms.py:119
+msgid "Email address confirmed"
+msgstr "Dirección de correo confirmada"
+
+#: src/splent_io/splent_feature_auth/forms.py:123
+#: src/splent_io/splent_feature_auth/forms.py:168
+msgid "New password"
+msgstr "Nueva contraseña"
+
+#: src/splent_io/splent_feature_auth/forms.py:125
+msgid "Leave it blank to keep the current one."
+msgstr "Déjala en blanco para conservar la actual."
+
+#: src/splent_io/splent_feature_auth/forms.py:128
+#: src/splent_io/splent_feature_auth/forms.py:173
+msgid "Repeat the new password"
+msgstr "Repite la nueva contraseña"
+
+#: src/splent_io/splent_feature_auth/forms.py:131
+#: src/splent_io/splent_feature_auth/forms.py:176
+msgid "Save changes"
+msgstr "Guardar cambios"
+
+#: src/splent_io/splent_feature_auth/forms.py:163
+msgid "Current password"
+msgstr "Contraseña actual"
+
+#: src/splent_io/splent_feature_auth/forms.py:165
+msgid "Needed to set a new password or a new address."
+msgstr "Necesaria para poner una contraseña o una dirección nuevas."
+
+#: src/splent_io/splent_feature_auth/forms.py:170
+msgid "Leave it blank to keep the one you have."
+msgstr "Déjala en blanco para conservar la que tienes."
+
+#: src/splent_io/splent_feature_auth/forms.py:188
+msgid "Type your current password to change it."
+msgstr "Escribe tu contraseña actual para cambiarla."
+
+#: src/splent_io/splent_feature_auth/forms.py:201
 msgid "Confirm"
 msgstr "Confirmar"
 
+#: src/splent_io/splent_feature_auth/forms.py:209
+msgid "Type your email address to confirm"
+msgstr "Escribe tu dirección de correo para confirmarlo"
+
+#: src/splent_io/splent_feature_auth/forms.py:213
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:117
+msgid "Delete my account"
+msgstr "Borrar mi cuenta"
+
+#: src/splent_io/splent_feature_auth/lifecycle.py:252
 msgid ""
 "Your account has no email address yet. Add one on your account page, then"
 " confirm it."
@@ -400,6 +260,7 @@ msgstr ""
 "Tu cuenta aún no tiene dirección de correo. Añade una en la página de tu "
 "cuenta y confírmala."
 
+#: src/splent_io/splent_feature_auth/lifecycle.py:260
 #, python-format
 msgid ""
 "Please confirm your email address, %(email)s. Until you do, changing it, "
@@ -411,6 +272,22 @@ msgstr ""
 "publicar tendrán que esperar. Desde la página de tu cuenta puedes pedir "
 "un enlace nuevo."
 
+#: src/splent_io/splent_feature_auth/passwords.py:168
+#, python-format
+msgid "The password needs at least %(count)d characters."
+msgstr "La contraseña necesita al menos %(count)d caracteres."
+
+#: src/splent_io/splent_feature_auth/passwords.py:171
+#, python-format
+msgid "The password can have at most %(count)d characters."
+msgstr "La contraseña puede tener como máximo %(count)d caracteres."
+
+#: src/splent_io/splent_feature_auth/passwords.py:192
+#: src/splent_io/splent_feature_auth/passwords.py:230
+msgid "The two passwords are not the same."
+msgstr "Las dos contraseñas no coinciden."
+
+#: src/splent_io/splent_feature_auth/passwords.py:195
 msgid ""
 "This password has appeared in a data breach, so it is among the first "
 "ones tried against any account. Choose another."
@@ -418,10 +295,142 @@ msgstr ""
 "Esta contraseña ha aparecido en una filtración de datos, así que está "
 "entre las primeras que se prueban contra cualquier cuenta. Elige otra."
 
+#: src/splent_io/splent_feature_auth/routes.py:154
+#: src/splent_io/splent_feature_auth/routes.py:746
+msgid "Too many failed attempts. Wait a few minutes and try again."
+msgstr "Demasiados intentos fallidos. Espera unos minutos y vuelve a intentarlo."
+
+#: src/splent_io/splent_feature_auth/routes.py:228
+msgid ""
+"Your account needs a new password before you sign in again. We sent you a"
+" link to choose one."
+msgstr ""
+"Tu cuenta necesita una contraseña nueva antes de volver a iniciar sesión."
+" Te hemos enviado un enlace para elegirla."
+
+#: src/splent_io/splent_feature_auth/routes.py:233
+msgid ""
+"Your account needs a new password before you sign in again. Ask an "
+"administrator to set one."
+msgstr ""
+"Tu cuenta necesita una contraseña nueva antes de volver a iniciar sesión."
+" Pide a un administrador que la establezca."
+
+#: src/splent_io/splent_feature_auth/routes.py:245
+msgid ""
+"This account is not active yet. Follow the link in the confirmation email"
+" we sent you."
+msgstr ""
+"Esta cuenta aún no está activa. Sigue el enlace del correo de "
+"confirmación que te enviamos."
+
+#: src/splent_io/splent_feature_auth/routes.py:251
+msgid "This account is not active. Ask an administrator to activate it."
+msgstr "Esta cuenta no está activa. Pide a un administrador que la active."
+
+#: src/splent_io/splent_feature_auth/routes.py:263
+msgid "Invalid credentials"
+msgstr "Credenciales incorrectas"
+
+#: src/splent_io/splent_feature_auth/routes.py:346
+msgid "You cannot deactivate your own account."
+msgstr "No puedes desactivar tu propia cuenta."
+
+#: src/splent_io/splent_feature_auth/routes.py:348
+msgid "You cannot take the administrator role away from yourself."
+msgstr "No puedes quitarte a ti mismo el rol de administrador."
+
+#: src/splent_io/splent_feature_auth/routes.py:351
+msgid ""
+"You cannot ask your own account for a new password here. Change it on "
+"your account page."
+msgstr ""
+"No puedes pedir aquí una contraseña nueva para tu propia cuenta. Cámbiala"
+" en la página de tu cuenta."
+
+#: src/splent_io/splent_feature_auth/routes.py:386
+#, python-format
+msgid "Account %(email)s created."
+msgstr "Cuenta %(email)s creada."
+
+#: src/splent_io/splent_feature_auth/routes.py:428
+#, python-format
+msgid "Account %(email)s updated."
+msgstr "Cuenta %(email)s actualizada."
+
+#: src/splent_io/splent_feature_auth/routes.py:449
+msgid "You cannot delete your own account."
+msgstr "No puedes borrar tu propia cuenta."
+
+#: src/splent_io/splent_feature_auth/routes.py:460
+#, python-format
+msgid ""
+"%(email)s was not deleted because records in %(table)s still belong to "
+"it. Deactivate the account instead, or remove those records first."
+msgstr ""
+"%(email)s no se ha borrado porque aún tiene registros en %(table)s. "
+"Desactiva la cuenta en su lugar o borra antes esos registros."
+
+#: src/splent_io/splent_feature_auth/routes.py:468
+#, python-format
+msgid ""
+"%(email)s was not deleted because other records still belong to it. "
+"Deactivate the account instead, or remove those records first."
+msgstr ""
+"%(email)s no se ha borrado porque aún tiene otros registros. Desactiva la"
+" cuenta en su lugar o borra antes esos registros."
+
+#: src/splent_io/splent_feature_auth/routes.py:475
+#, python-format
+msgid "Account %(email)s was deleted."
+msgstr "La cuenta %(email)s se ha borrado."
+
+#: src/splent_io/splent_feature_auth/routes.py:535
+msgid "Your password was changed. Every other session of your account was closed."
+msgstr ""
+"Tu contraseña ha cambiado. Se han cerrado todas las demás sesiones de tu "
+"cuenta."
+
+#: src/splent_io/splent_feature_auth/routes.py:543
+#, python-format
+msgid ""
+"We sent a link to %(email)s. Your account keeps its address until you "
+"follow it."
+msgstr ""
+"Hemos enviado un enlace a %(email)s. Tu cuenta conserva su dirección "
+"hasta que lo sigas."
+
+#: src/splent_io/splent_feature_auth/routes.py:550
+msgid "Your account was updated."
+msgstr "Tu cuenta se ha actualizado."
+
+#: src/splent_io/splent_feature_auth/routes.py:601
+#, python-format
+msgid "Type %(text)s exactly to confirm."
+msgstr "Escribe %(text)s tal cual para confirmarlo."
+
+#: src/splent_io/splent_feature_auth/routes.py:610
+msgid ""
+"Part of what you published has to stay where others cite it, so your "
+"account was not deleted."
+msgstr ""
+"Parte de lo que publicaste tiene que quedarse donde otros lo citan, así "
+"que tu cuenta no se borró."
+
+#: src/splent_io/splent_feature_auth/routes.py:617
+msgid "Your account was deleted."
+msgstr "Tu cuenta se ha borrado."
+
+#: src/splent_io/splent_feature_auth/routes.py:664
+msgid "Every other session of your account was closed."
+msgstr "Se han cerrado todas las demás sesiones de tu cuenta."
+
+#: src/splent_io/splent_feature_auth/routes.py:692
 #, python-format
 msgid "A new link is on its way to %(email)s."
 msgstr "Hemos enviado un enlace nuevo a %(email)s."
 
+#: src/splent_io/splent_feature_auth/routes.py:698
 msgid ""
 "No new link was sent: one went out a few minutes ago, or mail cannot be "
 "sent right now. Check your inbox, and the spam folder, or try again "
@@ -431,12 +440,17 @@ msgstr ""
 "ahora mismo no se puede enviar correo. Revisa tu bandeja de entrada y la "
 "carpeta de spam, o vuelve a intentarlo más tarde."
 
+#: src/splent_io/splent_feature_auth/routes.py:756
 msgid "That is not your password."
 msgstr "Esa no es tu contraseña."
 
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:9
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:16
 msgid "Confirm your email address"
 msgstr "Confirma tu dirección de correo"
 
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:30
 msgid ""
 "Your account comes from the previous version of this site, which never "
 "confirmed email addresses."
@@ -444,6 +458,7 @@ msgstr ""
 "Tu cuenta viene de la versión anterior de este sitio, que nunca "
 "confirmaba las direcciones de correo."
 
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:33
 msgid ""
 "Your account has no email address yet. Add one on your account page, then"
 " follow the link we mail to it."
@@ -451,6 +466,7 @@ msgstr ""
 "Tu cuenta aún no tiene dirección de correo. Añade una en la página de tu "
 "cuenta y sigue el enlace que le enviaremos."
 
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:36
 #, python-format
 msgid ""
 "Changing your address, connecting other accounts, creating tokens that "
@@ -459,6 +475,7 @@ msgstr ""
 "Cambiar tu dirección, conectar otras cuentas, crear tokens que puedan "
 "escribir y publicar esperan a que confirmes que %(email)s es tuya."
 
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:40
 msgid ""
 "Follow the link in the email we sent you, then sign in again. If it did "
 "not arrive, or no longer works, ask for a new one."
@@ -466,12 +483,16 @@ msgstr ""
 "Sigue el enlace del correo que te enviamos y vuelve a iniciar sesión. Si "
 "no te ha llegado, o ya no funciona, pide uno nuevo."
 
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:43
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:35
 msgid "Send me a new link"
 msgstr "Envíame un enlace nuevo"
 
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:44
 msgid "Back"
 msgstr "Volver"
 
+#: src/splent_io/splent_feature_auth/templates/auth/confirm_email.html:47
 msgid ""
 "This site does not mail confirmation links. Ask an administrator to "
 "confirm your address."
@@ -479,6 +500,71 @@ msgstr ""
 "Este sitio no envía enlaces de confirmación. Pide a un administrador que "
 "confirme tu dirección."
 
+#: src/splent_io/splent_feature_auth/templates/auth/delete_account.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/delete_account.html:10
+#: src/splent_io/splent_feature_auth/templates/auth/delete_account.html:17
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:114
+msgid "Delete your account"
+msgstr "Borrar tu cuenta"
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:5
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:10
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:8
+#: src/splent_io/splent_feature_auth/templates/auth/delete_account.html:8
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:8
+msgid "Admin"
+msgstr "Administración"
+
+#: src/splent_io/splent_feature_auth/templates/auth/delete_account.html:31
+msgid ""
+"Nothing was deleted. Write to the site's team if you need the account "
+"gone."
+msgstr ""
+"No se ha borrado nada. Escribe al equipo del sitio si necesitas que la "
+"cuenta desaparezca."
+
+#: src/splent_io/splent_feature_auth/templates/auth/delete_account.html:37
+msgid ""
+"This deletes your account for good: you cannot sign in with it again, and"
+" it cannot be brought back. What the site keeps for it goes with it."
+msgstr ""
+"Esto borra tu cuenta para siempre: no podrás volver a iniciar sesión con "
+"ella y no se puede recuperar. Lo que el sitio guarda de ella se va con "
+"ella."
+
+#: src/splent_io/splent_feature_auth/templates/auth/delete_account.html:38
+msgid "If you want a copy first, download your data from your account page."
+msgstr ""
+"Si quieres una copia antes, descarga tus datos desde la página de tu "
+"cuenta."
+
+#: src/splent_io/splent_feature_auth/templates/auth/delete_account.html:44
+msgid "Type DELETE to confirm"
+msgstr "Escribe DELETE para confirmarlo"
+
+#: src/splent_io/splent_feature_auth/templates/auth/delete_account.html:50
+msgid "Keep my account"
+msgstr "Conservar mi cuenta"
+
+#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:51
+msgid "Your email address"
+msgstr "Tu dirección de correo"
+
+#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:59
+msgid "Your password"
+msgstr "Tu contraseña"
+
+#: src/splent_io/splent_feature_auth/templates/auth/login_form.html:79
+msgid "or continue with"
+msgstr "o continúa con"
+
+#: src/splent_io/splent_feature_auth/templates/auth/logout.html:13
+#, python-format
+msgid "Do you want to log out of %(email)s?"
+msgstr "¿Quieres cerrar la sesión de %(email)s?"
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:32
 #, python-format
 msgid ""
 "Your address %(email)s is not confirmed yet. Changing it, connecting "
@@ -489,6 +575,7 @@ msgstr ""
 "cuentas, crear tokens que puedan escribir y publicar esperan a que sigas "
 "el enlace que le enviamos."
 
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:38
 msgid ""
 "Your account has no email address yet. Add one below, then follow the "
 "link we mail to it."
@@ -496,6 +583,21 @@ msgstr ""
 "Tu cuenta aún no tiene dirección de correo. Añade una aquí debajo y sigue"
 " el enlace que le enviaremos."
 
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:52
+msgid ""
+"The address you sign in with. A new one needs your current password, and "
+"applies when you follow the link we mail to it."
+msgstr ""
+"La dirección con la que inicias sesión. Para poner otra necesitas tu "
+"contraseña actual, y se aplica cuando sigues el enlace que le enviamos."
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:52
+msgid "The address you sign in with. A new one needs your current password."
+msgstr ""
+"La dirección con la que inicias sesión. Para poner otra necesitas tu "
+"contraseña actual."
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:54
 msgid ""
 "The address you sign in with. A new one needs a recent sign-in, and "
 "applies when you follow the link we mail to it."
@@ -504,14 +606,26 @@ msgstr ""
 "iniciado sesión hace poco, y se aplica cuando sigues el enlace que le "
 "enviamos."
 
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:54
 msgid "The address you sign in with. A new one needs a recent sign-in."
 msgstr ""
 "La dirección con la que inicias sesión. Para poner otra necesitas haber "
 "iniciado sesión hace poco."
 
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:58
+#, python-format
+msgid "Waiting for %(email)s to be confirmed. Follow the link we mailed to it."
+msgstr "Pendiente de confirmar %(email)s. Sigue el enlace que le hemos enviado."
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:65
+msgid "Change your password"
+msgstr "Cambiar tu contraseña"
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:69
 msgid "Set a password"
 msgstr "Establecer una contraseña"
 
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:70
 msgid ""
 "You sign in through another site, and your account has no password of its"
 " own. Set one to sign in with your address too. It needs a recent sign-"
@@ -521,27 +635,112 @@ msgstr ""
 "propia. Establece una para poder entrar también con tu dirección. "
 "Necesitas haber iniciado sesión hace poco."
 
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:100
+msgid "Sessions"
+msgstr "Sesiones"
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:103
+msgid ""
+"Signed in on a computer you no longer use, or lost a device? This closes "
+"every session of your account except this one, and forgets every "
+"\"Remember me\"."
+msgstr ""
+"¿Iniciaste sesión en un ordenador que ya no usas o has perdido un "
+"dispositivo? Esto cierra todas las sesiones de tu cuenta salvo esta y "
+"olvida todos los \"Recordarme\"."
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:104
+msgid "Sign out everywhere else"
+msgstr "Cerrar la sesión en todos los demás sitios"
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:107
+msgid "Your data"
+msgstr "Tus datos"
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:109
+msgid ""
+"A copy of what this site keeps about you, as one JSON file: your account "
+"and what every part of the site holds for it. It asks for a recent sign-"
+"in."
+msgstr ""
+"Una copia de lo que este sitio guarda sobre ti, en un archivo JSON: tu "
+"cuenta y lo que cada parte del sitio guarda de ella. Pide un inicio de "
+"sesión reciente."
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:110
+msgid "Download my data"
+msgstr "Descargar mis datos"
+
+#: src/splent_io/splent_feature_auth/templates/auth/my_account.html:116
+msgid ""
+"Your account goes for good, and what the site keeps for it with it. It "
+"asks for a recent sign-in and your address typed again."
+msgstr ""
+"Tu cuenta se va para siempre, y con ella lo que el sitio guarda de ella. "
+"Pide un inicio de sesión reciente y que vuelvas a escribir tu correo."
+
+#: src/splent_io/splent_feature_auth/templates/auth/reauthenticate.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/reauthenticate.html:9
+#: src/splent_io/splent_feature_auth/templates/auth/reauthenticate.html:16
 msgid "Confirm it is you"
 msgstr "Confirma que eres tú"
 
+#: src/splent_io/splent_feature_auth/templates/auth/reauthenticate.html:29
 msgid ""
-"What comes next gives your account a new way in, so it asks for a sign-in"
-" made a moment ago."
+"What comes next opens your account another way, hands over its data or "
+"deletes it, so it asks for a sign-in made a moment ago."
 msgstr ""
-"Lo que viene a continuación da a tu cuenta una nueva forma de entrar, así"
-" que pide que hayas iniciado sesión hace un momento."
+"Lo que viene a continuación abre tu cuenta de otra forma, entrega sus "
+"datos o la borra, así que pide un inicio de sesión de hace un momento."
 
+#: src/splent_io/splent_feature_auth/templates/auth/reauthenticate.html:50
 msgid "or confirm with"
 msgstr "o confirma con"
 
+#: src/splent_io/splent_feature_auth/templates/auth/reauthenticate.html:54
 msgid "Log out and log in again to go on."
 msgstr "Cierra la sesión y vuelve a iniciarla para continuar."
 
-#: src/splent_io/splent_feature_auth/forms.py:106
-#: src/splent_io/splent_feature_auth/forms.py:119
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:54
-msgid "Service account"
-msgstr "Cuenta de servicio"
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:3
+msgid "Edit account"
+msgstr "Editar cuenta"
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:3
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:18
+msgid "New account"
+msgstr "Nueva cuenta"
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:42
+msgid ""
+"Administrators manage the whole panel, staff edit content, users only "
+"read what is published."
+msgstr ""
+"Los administradores gestionan todo el panel, el personal docente edita el"
+" contenido y los usuarios solo leen lo publicado."
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:68
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:37
+msgid "Status"
+msgstr "Estado"
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:73
+msgid "An inactive account cannot log in and its open sessions end."
+msgstr ""
+"Una cuenta inactiva no puede iniciar sesión y sus sesiones abiertas "
+"terminan."
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:79
+msgid "Address"
+msgstr "Dirección"
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:84
+msgid ""
+"Where addresses are confirmed, an account whose address is not confirmed "
+"cannot log in. Tick it when you know the address is theirs."
+msgstr ""
+"Donde se confirman las direcciones, una cuenta cuya dirección no está "
+"confirmada no puede iniciar sesión. Márcalo cuando sepas que la dirección"
+" es suya."
 
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:88
 msgid "Kind"
@@ -554,63 +753,74 @@ msgid ""
 "its API tokens when its password changes or it is switched off."
 msgstr ""
 "Entra con ella un programa (un marketplace, una tarea de CI), no una "
-"persona. Otras funcionalidades pueden ahorrarle lo que dejaría al programa "
-"sin acceso, como revocar sus tokens de API cuando cambia su contraseña o "
-"se desactiva."
-
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:54
-msgid "A program signs in with it, not a person."
-msgstr "Entra con ella un programa, no una persona."
-
-#: src/splent_io/splent_feature_auth/forms.py:107
-#: src/splent_io/splent_feature_auth/forms.py:121
-#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:58
-msgid "Must choose a new password"
-msgstr "Debe elegir una contraseña nueva"
+"persona. Otras funcionalidades pueden ahorrarle lo que dejaría al "
+"programa sin acceso, como revocar sus tokens de API cuando cambia su "
+"contraseña o se desactiva."
 
 #: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:101
 msgid ""
-"The account cannot log in, and its open sessions end, until its owner"
-" chooses a new password with a reset link, which logging in with the "
+"The account cannot log in, and its open sessions end, until its owner "
+"chooses a new password with a reset link, which logging in with the "
 "current one mails."
 msgstr ""
 "La cuenta no puede iniciar sesión, y sus sesiones abiertas terminan, "
 "hasta que su titular elija una contraseña nueva con un enlace de "
 "restablecimiento, que le llega al iniciar sesión con la actual."
 
-#: src/splent_io/splent_feature_auth/routes.py:209
-msgid ""
-"Your account needs a new password before you sign in again. We sent "
-"you a link to choose one."
-msgstr ""
-"Tu cuenta necesita una contraseña nueva antes de volver a iniciar "
-"sesión. Te hemos enviado un enlace para elegirla."
+#: src/splent_io/splent_feature_auth/templates/auth/admin/user_form.html:107
+msgid "Cancel"
+msgstr "Cancelar"
 
-#: src/splent_io/splent_feature_auth/routes.py:214
-msgid ""
-"Your account needs a new password before you sign in again. Ask an "
-"administrator to set one."
-msgstr ""
-"Tu cuenta necesita una contraseña nueva antes de volver a iniciar "
-"sesión. Pide a un administrador que la establezca."
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:38
+msgid "Created"
+msgstr "Creada"
 
-#: src/splent_io/splent_feature_auth/routes.py:332
-msgid ""
-"You cannot ask your own account for a new password here. Change it on "
-"your account page."
-msgstr ""
-"No puedes pedir aquí una contraseña nueva para tu propia cuenta. "
-"Cámbiala en la página de tu cuenta."
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:41
+msgid "Actions"
+msgstr "Acciones"
 
-#~ msgid "Email %(email)s is already in use"
-#~ msgstr "El email %(email)s ya esta en uso"
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:47
+msgid "you"
+msgstr "tú"
 
-#~ msgid "Error creating user"
-#~ msgstr "Error al crear el usuario"
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:54
+msgid "A program signs in with it, not a person."
+msgstr "Entra con ella un programa, no una persona."
 
-#~ msgid "Menu"
-#~ msgstr "Menú"
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:57
+msgid "Inactive"
+msgstr "Inactiva"
 
-#~ msgid "Get started"
-#~ msgstr "Empezar"
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:59
+msgid "Waiting for confirmation"
+msgstr "Pendiente de confirmar"
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:64
+msgid "Edit"
+msgstr "Editar"
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:74
+#, python-format
+msgid "Delete %(email)s for good?"
+msgstr "¿Borrar %(email)s definitivamente?"
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:76
+msgid "Delete"
+msgstr "Borrar"
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:87
+msgid "There are no accounts yet."
+msgstr "Todavía no hay cuentas."
+
+#: src/splent_io/splent_feature_auth/templates/auth/admin/users.html:88
+msgid "Create the first one."
+msgstr "Crea la primera."
+
+#: src/splent_io/splent_feature_auth/templates/hooks/anonymous_sidebar_items.html:2
+msgid "Let's get started!"
+msgstr "Empecemos"
+
+#: src/splent_io/splent_feature_auth/templates/hooks/footer_login.html:4
+msgid "Admin panel"
+msgstr "Panel de administración"
 

@@ -53,6 +53,7 @@ def inject_config(app):
     breach_check = os.getenv("AUTH_PASSWORD_BREACH_CHECK", "")
     remember_days = _whole(os.getenv("AUTH_REMEMBER_DAYS"), DEFAULT_REMEMBER_DAYS)
     logout_get = os.getenv("AUTH_LOGOUT_GET", "")
+    self_deletion = os.getenv("AUTH_SELF_DELETION", "")
     require_verified = os.getenv("AUTH_REQUIRE_VERIFIED_EMAIL", "")
 
     app.config.update(
@@ -128,6 +129,10 @@ def inject_config(app):
             # another site cannot sign anyone out. On for one minor; auth
             # 2.0 turns it off.
             "AUTH_LOGOUT_GET": _tristate(logout_get) is not False,
+            # Whether a person may delete their own account from My account.
+            # On unless the product turns it off (accounts an institution
+            # hands out and takes back), and then an administrator deletes it.
+            "AUTH_SELF_DELETION": _tristate(self_deletion) is not False,
         }
     )
 

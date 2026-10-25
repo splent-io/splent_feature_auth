@@ -39,6 +39,14 @@ def _created_with(repo):
     return repo.create.call_args.kwargs
 
 
+def _free_repository():
+    """A repository in which no account has the address yet: create_user
+    refuses a taken one before it writes (EmailTaken)."""
+    repo = MagicMock()
+    repo.email_exists.return_value = False
+    return repo
+
+
 def test_without_a_confirmation_step_nothing_waits(app):
     with app.app_context():
         assert email_confirmation_installed() is False
@@ -57,7 +65,7 @@ def _opens(app, created) -> bool:
 
 
 def test_a_new_account_is_active_when_nothing_confirms_it(app):
-    repo = MagicMock()
+    repo = _free_repository()
     with app.app_context():
         AuthenticationService(user_repository=repo).create_user(
             email="new@example.com", password="secret123"
@@ -72,7 +80,7 @@ def test_a_new_account_is_active_when_nothing_confirms_it(app):
 
 def test_a_new_account_waits_when_a_confirmation_step_is_installed(app):
     register_service(app, EMAIL_CONFIRMATION_SERVICE, object)
-    repo = MagicMock()
+    repo = _free_repository()
     with app.app_context():
         AuthenticationService(user_repository=repo).create_user(
             email="new@example.com", password="secret123"
@@ -86,7 +94,7 @@ def test_a_new_account_waits_when_a_confirmation_step_is_installed(app):
 
 def test_an_address_a_provider_vouched_for_opens_verified(app):
     register_service(app, EMAIL_CONFIRMATION_SERVICE, object)
-    repo = MagicMock()
+    repo = _free_repository()
     with app.app_context():
         AuthenticationService(user_repository=repo).create_user(
             email="new@example.com", password="secret123", email_verified=True
@@ -100,7 +108,7 @@ def test_an_address_a_provider_vouched_for_opens_verified(app):
 
 def test_the_product_can_require_a_verified_address_without_a_feature(app):
     app.config["AUTH_REQUIRE_VERIFIED_EMAIL"] = True
-    repo = MagicMock()
+    repo = _free_repository()
     with app.app_context():
         AuthenticationService(user_repository=repo).create_user(
             email="new@example.com", password="secret123"
@@ -109,7 +117,7 @@ def test_the_product_can_require_a_verified_address_without_a_feature(app):
 
 
 def test_the_caller_can_still_decide(app):
-    repo = MagicMock()
+    repo = _free_repository()
     with app.app_context():
         AuthenticationService(user_repository=repo).create_user(
             email="new@example.com", password="secret123", active=False
@@ -122,7 +130,7 @@ def test_the_caller_can_still_decide(app):
 
 def test_an_inactive_new_account_waits_for_its_link_where_there_is_one(app):
     register_service(app, EMAIL_CONFIRMATION_SERVICE, object)
-    repo = MagicMock()
+    repo = _free_repository()
     with app.app_context():
         AuthenticationService(user_repository=repo).create_user(
             email="new@example.com", password="secret123", active=False
@@ -134,7 +142,7 @@ def test_an_inactive_new_account_waits_for_its_link_where_there_is_one(app):
 
 def test_active_true_opens_the_account_verified(app):
     register_service(app, EMAIL_CONFIRMATION_SERVICE, object)
-    repo = MagicMock()
+    repo = _free_repository()
     with app.app_context():
         AuthenticationService(user_repository=repo).create_user(
             email="new@example.com", password="secret123", active=True
@@ -143,7 +151,7 @@ def test_active_true_opens_the_account_verified(app):
 
 
 def test_deleting_an_account_still_referenced_is_a_domain_refusal():
-    repo = MagicMock()
+    repo = _free_repository()
     repo.session.commit.side_effect = IntegrityError("DELETE", {}, Exception("fk"))
     service = AuthenticationService(user_repository=repo)
     with pytest.raises(AccountInUseError):
@@ -155,7 +163,7 @@ def test_deleting_an_account_still_referenced_is_a_domain_refusal():
 
 
 def _repo_with(account):
-    repo = MagicMock()
+    repo = _free_repository()
     repo.get_by_email.return_value = account
     return repo
 
@@ -215,7 +223,7 @@ def test_the_referencing_table_is_read_from_the_driver(text, table):
 
 
 def test_the_refusal_names_the_rows_in_the_way():
-    repo = MagicMock()
+    repo = _free_repository()
     repo.session.commit.side_effect = _refusal(MYSQL_REFUSAL)
     with pytest.raises(AccountInUseError) as raised:
         AuthenticationService(user_repository=repo).delete_account(MagicMock())

@@ -104,4 +104,18 @@
     <button type="submit" class="btn btn-outline-danger">{{ _('Sign out everywhere else') }}</button>
 </form>
 
+<h2 class="h5 mt-5 mb-3" id="your-data">{{ _('Your data') }}</h2>
+<div data-export-account>
+    <p class="text-muted">{{ _('A copy of what this site keeps about you, as one JSON file: your account and what every part of the site holds for it. It asks for a recent sign-in.') }}</p>
+    <a class="btn btn-outline-primary" href="{{ url_for('auth.export_account') }}">{{ _('Download my data') }}</a>
+</div>
+
+{% if self_deletion %}
+<h2 class="h5 mt-5 mb-3" id="delete-account">{{ _('Delete your account') }}</h2>
+<div data-delete-account>
+    <p class="text-muted">{{ _('Your account goes for good, and what the site keeps for it with it. It asks for a recent sign-in and your address typed again.') }}</p>
+    <a class="btn btn-outline-danger" href="{{ url_for('auth.delete_account') }}">{{ _('Delete my account') }}</a>
+</div>
+{% endif %}
+
 {% endblock %}

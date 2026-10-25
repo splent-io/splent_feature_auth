@@ -201,5 +201,17 @@ class ReauthenticateForm(FlaskForm):
     submit = SubmitField(_l("Confirm"))
 
 
+class DeleteAccountForm(FlaskForm):
+    """Deleting your own account: the address typed again, so a button
+    pressed by mistake deletes nothing."""
+
+    email = StringField(
+        _l("Type your email address to confirm"),
+        filters=[_strip],
+        validators=[DataRequired()],
+    )
+    submit = SubmitField(_l("Delete my account"))
+
+
 class ConfirmForm(FlaskForm):
     """Nothing but the CSRF token, for a button that changes something."""

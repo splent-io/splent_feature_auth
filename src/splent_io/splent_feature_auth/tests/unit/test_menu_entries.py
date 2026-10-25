@@ -33,10 +33,20 @@ def test_the_sidebar_entries(registered):
 
 
 def test_the_user_menu_entries(registered):
+    """My account is in the user menu too, where the shell keeps what is
+    about the person signed in (ID-13)."""
     assert _entries(menu_registry.get_user_menu_items()) == [
         ("user_login", "anonymous", 10, "auth.login", "log-in"),
+        ("user_my_account", "account", 50, "auth.my_account", "settings"),
         ("user_logout", "account", 900, "auth.logout", "log-out"),
     ]
+
+
+def test_my_account_is_current_on_its_pages(registered):
+    entries = {i.key: i for i in menu_registry.get_user_menu_items()}
+    sidebar = {i.key: i for i in menu_registry.get_menu_items()}
+    for entry in (entries["user_my_account"], sidebar["auth_my_account"]):
+        assert {"auth.delete_account", "auth.export_account"} <= set(entry.match)
 
 
 def test_the_user_menu_keys_carry_the_prefix(registered):

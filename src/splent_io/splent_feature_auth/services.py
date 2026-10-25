@@ -6,6 +6,17 @@ from flask import current_app
 from flask_login import login_user, current_user
 from sqlalchemy.exc import IntegrityError
 
+from splent_io.splent_feature_auth.errors import (
+    AccountInUseError,
+    EmailConfirmationRequired,
+    EmailRequired,
+    EmailTaken,
+    LastAdministrator,
+    PasswordRequired,
+    RecentSignInRequired,
+    WrongPassword,
+    email_taken_by,
+)
 from splent_io.splent_feature_auth.models import (
     EMAIL_CONFIRMATION_SERVICE,
     LEGACY_PROOFS,
@@ -109,17 +120,22 @@ def referencing_table(error: Exception) -> str | None:
     return None
 
 
-class AccountInUseError(ValueError):
-    """The database refused to delete an account other rows still point at.
+# AccountInUseError lives in errors.py with the other refusals, and is
+# still importable from here.
+__all__ = ["AccountInUseError", "AuthenticationService", "referencing_table"]
 
-    Features remove what they own when an account goes (the user-deleting
-    signal); this is what is left when one of them does not. ``table`` names
-    the rows in the way when the database says which they are.
-    """
 
-    def __init__(self, table: str | None = None):
-        self.table = table
-        super().__init__(table or "")
+def _commit_or_refuse_the_address(session) -> None:
+    """Commit, turning a second account with the same address, which a
+    concurrent request created between the check and the write, into
+    EmailTaken. Any other refusal of the database rolls back and goes on."""
+    try:
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        if email_taken_by(exc):
+            raise EmailTaken() from exc
+        raise
 
 
 class AuthenticationService(BaseService):
@@ -204,9 +220,15 @@ class AuthenticationService(BaseService):
             verified = kwargs.get("email_verified") is True or active is True
 
             if not email:
-                raise ValueError("Email is required.")
+                raise EmailRequired()
             if not password:
-                raise ValueError("Password is required.")
+                raise PasswordRequired()
+            # Checked before the insert, so a taken address is a refusal to
+            # show and not an IntegrityError. Two sign-ups of one address at
+            # the same moment still meet the unique key, and that one goes
+            # up as the IntegrityError it always was, which signup reads.
+            if not self.is_email_available(email):
+                raise EmailTaken()
 
             user_data = {
                 "email": email,
@@ -256,11 +278,11 @@ class AuthenticationService(BaseService):
         (models.User.must_reset_password)."""
         email = (email or "").strip()
         if not email:
-            raise ValueError("Email is required.")
+            raise EmailRequired()
         if not password:
-            raise ValueError("Password is required.")
+            raise PasswordRequired()
         if not self.is_email_available(email):
-            raise ValueError("That email already has an account.")
+            raise EmailTaken()
         now = utcnow()
         try:
             return self.create(
@@ -273,6 +295,11 @@ class AuthenticationService(BaseService):
                 is_service_account=bool(service_account),
                 must_reset_password=bool(must_reset_password),
             )
+        except IntegrityError as exc:
+            self.repository.session.rollback()
+            if email_taken_by(exc):
+                raise EmailTaken() from exc
+            raise
         except Exception:
             self.repository.session.rollback()
             raise
@@ -304,10 +331,10 @@ class AuthenticationService(BaseService):
         """
         email = (email or "").strip()
         if not email:
-            raise ValueError("Email is required.")
+            raise EmailRequired()
         changing_email = email != user.email
         if changing_email and not self.is_email_available(email):
-            raise ValueError("That email already has an account.")
+            raise EmailTaken()
         try:
             user.email = email
             user.role = role
@@ -329,8 +356,10 @@ class AuthenticationService(BaseService):
                 self.tokens.revoke(user.id, PASSWORD_RESET)
             if must_reset_password is not None:
                 user.must_reset_password = bool(must_reset_password)
-            self.repository.session.commit()
+            _commit_or_refuse_the_address(self.repository.session)
             return user
+        except EmailTaken:
+            raise
         except Exception:
             self.repository.session.rollback()
             raise
@@ -369,18 +398,18 @@ class AuthenticationService(BaseService):
         """
         email = (email or "").strip()
         if not email:
-            raise ValueError("Email is required.")
+            raise EmailRequired()
         moving = canonical_email(email) != user.email_canonical
         if moving and not self.is_email_available(email):
-            raise ValueError("That email already has an account.")
+            raise EmailTaken()
         if new_password or moving:
             if user.has_usable_password:
                 if not user.check_password(current_password or ""):
-                    raise ValueError("The current password is not right.")
+                    raise WrongPassword()
             elif not recently_authenticated:
-                raise ValueError("Sign in again to set a password or a new address.")
+                raise RecentSignInRequired()
         if moving and user.email and not user.may_act_sensitively():
-            raise ValueError("Confirm your email address before changing it.")
+            raise EmailConfirmationRequired()
         old_email = user.email
         confirm = moving and email_confirmation_installed()
         try:
@@ -396,7 +425,9 @@ class AuthenticationService(BaseService):
             if new_password:
                 user.set_password(new_password)
                 self.tokens.revoke(user.id, PASSWORD_RESET)
-            self.repository.session.commit()
+            _commit_or_refuse_the_address(self.repository.session)
+        except EmailTaken:
+            raise
         except Exception:
             self.repository.session.rollback()
             raise
@@ -681,6 +712,27 @@ class AuthenticationService(BaseService):
         except Exception:
             self.repository.session.rollback()
             raise
+
+    def delete_own_account(self, user: User) -> None:
+        """Remove the account its owner asked to delete, from My account.
+
+        As delete_account, and refused (LastAdministrator) when it is the
+        only administrator left switched on: nobody could then administer
+        the product, nor delete this account. The features holding rows for
+        it remove them, or keep them without the account, as it goes (the
+        user-deleting signal).
+        """
+        if user.role == "admin" and not self._other_administrators(user):
+            raise LastAdministrator()
+        self.delete_account(user)
+
+    def _other_administrators(self, user: User) -> int:
+        model = self.repository.model
+        return model.query.filter(
+            model.id != user.id,
+            model.role == "admin",
+            model.disabled_at.is_(None),
+        ).count()
 
     def list_accounts(self) -> list[User]:
         return self.repository.model.query.order_by(self.repository.model.id).all()

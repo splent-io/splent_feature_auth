@@ -1,3 +1,5 @@
+import json
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from flask import (
@@ -15,21 +17,25 @@ from flask_login import current_user, login_user, logout_user
 from werkzeug.routing import BuildError
 
 from splent_io.splent_feature_auth import auth_bp
+from splent_io.splent_feature_auth.account_data import export_account as account_export
 from splent_io.splent_feature_auth.decorators import (
     confirm_email_first,
     guest_required,
     login_required,
     reauthenticate_first,
+    recent_login_required,
     role_required,
 )
 from splent_io.splent_feature_auth.forms import (
     ConfirmForm,
+    DeleteAccountForm,
     LoginForm,
     MyAccountForm,
     ReauthenticateForm,
     UserCreateForm,
     UserEditForm,
 )
+from splent_io.splent_feature_auth.errors import AccountError
 from splent_io.splent_feature_auth.models import User, canonical_email
 from splent_io.splent_feature_auth.reauth import (
     mark_authenticated,
@@ -114,6 +120,18 @@ def return_url() -> str | None:
     return safe_next_url(
         referrer.path + (f"?{referrer.query}" if referrer.query else "")
     )
+
+
+def _refusal_text(exc: ValueError) -> str:
+    """What to tell the reader about a change the service refused.
+
+    An AccountError reads itself in the request's language (errors.py). A
+    plain ValueError, from a feature that refines the service, is looked up
+    in the catalog as it always was.
+    """
+    if isinstance(exc, AccountError):
+        return str(exc)
+    return _(str(exc))
 
 
 def _client_address() -> str:
@@ -363,7 +381,7 @@ def admin_users_new():
                 must_reset_password=form.must_reset_password.data,
             )
         except ValueError as exc:
-            flash(_(str(exc)), "danger")
+            flash(_refusal_text(exc), "danger")
         else:
             flash(_("Account %(email)s created.", email=user.email), "success")
             return redirect(url_for("auth.admin_users"))
@@ -405,7 +423,7 @@ def admin_users_edit(user_id):
                     must_reset_password=form.must_reset_password.data,
                 )
             except ValueError as exc:
-                flash(_(str(exc)), "danger")
+                flash(_refusal_text(exc), "danger")
             else:
                 flash(_("Account %(email)s updated.", email=user.email), "success")
                 return redirect(url_for("auth.admin_users"))
@@ -507,7 +525,7 @@ def my_account():
                 recently_authenticated=recent,
             )
         except ValueError as exc:
-            flash(_(str(exc)), "danger")
+            flash(_refusal_text(exc), "danger")
         else:
             if user.session_version != version:
                 _stay_signed_in(user)
@@ -538,7 +556,99 @@ def my_account():
         panel_url=_panel_url(),
         confirm_form=ConfirmForm(),
         confirms_addresses=email_confirmation_installed(),
+        self_deletion=self_deletion_allowed(),
     )
+
+
+def self_deletion_allowed() -> bool:
+    """Whether a person may delete their own account: AUTH_SELF_DELETION."""
+    return current_app.config.get("AUTH_SELF_DELETION", True) is not False
+
+
+def deletion_confirmation(user) -> str:
+    """What the owner types to delete their account: its address, or the
+    word DELETE for an account a provider opened without one."""
+    return user.email or "DELETE"
+
+
+@auth_bp.route("/account/delete", methods=["GET", "POST"])
+@recent_login_required
+def delete_account():
+    """Delete your own account, for good (ID-13).
+
+    It asks for a sign-in made a moment ago (a session left open on a
+    shared machine deletes nothing), and the address typed again. The
+    features that keep something of the account remove it, or keep it
+    without the account, as it goes (the user-deleting signal). The only
+    administrator left cannot delete itself, and rows the database still
+    will not let go of are said, with nothing deleted. A product turns it
+    off with AUTH_SELF_DELETION, and the page is then not there.
+    """
+    if not self_deletion_allowed():
+        abort(404)
+    user = current_user._get_current_object()
+    form = DeleteAccountForm()
+    expected = deletion_confirmation(user)
+    error = None
+    if form.validate_on_submit():
+        typed = (form.email.data or "").strip()
+        if user.email:
+            matches = canonical_email(typed) == user.email_canonical
+        else:
+            matches = typed == expected
+        if not matches:
+            form.email.errors.append(
+                _("Type %(text)s exactly to confirm.", text=expected)
+            )
+        else:
+            try:
+                authentication_service.delete_own_account(user)
+            except AccountInUseError:
+                # Which table holds the rows is for an administrator; what
+                # the owner can act on is that something must stay.
+                error = _(
+                    "Part of what you published has to stay where others "
+                    "cite it, so your account was not deleted."
+                )
+            except AccountError as exc:
+                error = str(exc)
+            else:
+                end_session()
+                flash(_("Your account was deleted."), "success")
+                return redirect(landing_url())
+    status = 400 if (error or form.errors) else 200
+    return (
+        render_template(
+            "auth/delete_account.html",
+            form=form,
+            user=user,
+            expected=expected,
+            error=error,
+            panel_url=_panel_url(),
+        ),
+        status,
+    )
+
+
+@auth_bp.route("/account/export", methods=["GET"])
+@recent_login_required
+def export_account():
+    """Your data, as one JSON file to download (ID-13).
+
+    What auth keeps of the account and what every feature that registered
+    an exporter keeps for it (account_data.py). It asks for a recent
+    sign-in, as it hands over everything the site knows of the person, and
+    no copy is kept on the way (Cache-Control: no-store).
+    """
+    user = current_user._get_current_object()
+    body = json.dumps(account_export(user), indent=2, ensure_ascii=False)
+    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    response = current_app.response_class(body, mimetype="application/json")
+    response.headers["Content-Disposition"] = (
+        f'attachment; filename="account-{user.id}-{day}.json"'
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @auth_bp.route("/account/sign-out-everywhere", methods=["POST"])

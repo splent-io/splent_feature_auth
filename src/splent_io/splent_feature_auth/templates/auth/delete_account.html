@@ -1,0 +1,55 @@
+{% extends shell('app') %}
+
+{% block title %}{{ _('Delete your account') }}{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        {% if panel_url %}<li class="breadcrumb-item"><a href="{{ panel_url }}">{{ _('Admin') }}</a></li>{% endif %}
+        <li class="breadcrumb-item"><a href="{{ url_for('auth.my_account') }}">{{ _('My account') }}</a></li>
+        <li class="breadcrumb-item active">{{ _('Delete your account') }}</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+<h1 class="h2 mb-4"><b>{{ _('Delete your account') }}</b></h1>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endwith %}
+
+{% if error %}
+<div class="alert alert-danger" role="alert" data-delete-refused>
+    <p class="mb-1">{{ error }}</p>
+    <p class="mb-0">{{ _('Nothing was deleted. Write to the site\'s team if you need the account gone.') }}</p>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-7" data-delete-account>
+        <p>{{ _('This deletes your account for good: you cannot sign in with it again, and it cannot be brought back. What the site keeps for it goes with it.') }}</p>
+        <p>{{ _('If you want a copy first, download your data from your account page.') }}</p>
+
+        <form method="post" action="{{ url_for('auth.delete_account') }}" novalidate>
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="{{ form.email.id }}">
+                    {%- if user.email %}{{ form.email.label.text }}{% else %}{{ _('Type DELETE to confirm') }}{% endif -%}
+                </label>
+                {{ form.email(class="form-control" ~ (" is-invalid" if form.email.errors else ""), autocomplete="off", placeholder=expected) }}
+                {% for message in form.email.errors %}<div class="invalid-feedback d-block">{{ message }}</div>{% endfor %}
+            </div>
+            {{ form.submit(class="btn btn-danger") }}
+            <a class="btn btn-link" href="{{ url_for('auth.my_account') }}">{{ _('Keep my account') }}</a>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

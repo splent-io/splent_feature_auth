@@ -41,7 +41,7 @@ description = "Accounts, login, logout, sessions and one password policy for eve
 archetype = "full"
 
 [tool.splent.contract.provides]
-routes     = ["/account", "/account/confirm-email", "/account/reauthenticate", "/account/sign-out-everywhere", "/admin/users", "/admin/users/<int:user_id>/delete", "/admin/users/<int:user_id>/edit", "/admin/users/new", "/login", "/logout"]
+routes     = ["/account", "/account/confirm-email", "/account/delete", "/account/export", "/account/reauthenticate", "/account/sign-out-everywhere", "/admin/users", "/admin/users/<int:user_id>/delete", "/admin/users/<int:user_id>/edit", "/admin/users/new", "/login", "/logout"]
 blueprints = ["auth_bp"]
 models     = ["AuthToken", "ThrottleFailure", "User"]
 commands   = ["create-user", "list-users", "purge-tokens", "require-password-reset", "set-password", "set-role", "set-service-account"]
@@ -62,12 +62,13 @@ set-service-account = { usage = "EMAIL [OPTIONS]", help = "Mark ANY account as o
 
 [tool.splent.contract.requires]
 features = []
-env_vars = ["AUTH_FOOTER_LOGIN", "AUTH_LOGIN_LAYOUT", "AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS", "AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS", "AUTH_LOGIN_MAX_ATTEMPTS", "AUTH_LOGIN_WINDOW_SECONDS", "AUTH_LOGOUT_GET", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN", "AUTH_PASSWORD_BREACH_CHECK", "AUTH_PASSWORD_BREACH_TIMEOUT", "AUTH_PASSWORD_BREACH_URL", "AUTH_PASSWORD_CONFIRM", "AUTH_PASSWORD_MIN_LENGTH", "AUTH_REAUTH_SECONDS", "AUTH_REMEMBER_DAYS", "AUTH_REQUIRE_VERIFIED_EMAIL"]
+features_optional = ["legal"]
+env_vars = ["AUTH_FOOTER_LOGIN", "AUTH_LOGIN_LAYOUT", "AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS", "AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS", "AUTH_LOGIN_MAX_ATTEMPTS", "AUTH_LOGIN_WINDOW_SECONDS", "AUTH_LOGOUT_GET", "AUTH_MIGRATION_LEGACY_ROLE", "AUTH_NAV_LOGIN", "AUTH_PASSWORD_BREACH_CHECK", "AUTH_PASSWORD_BREACH_TIMEOUT", "AUTH_PASSWORD_BREACH_URL", "AUTH_PASSWORD_CONFIRM", "AUTH_PASSWORD_MIN_LENGTH", "AUTH_REAUTH_SECONDS", "AUTH_REMEMBER_DAYS", "AUTH_REQUIRE_VERIFIED_EMAIL", "AUTH_SELF_DELETION"]
 signals  = []
 
 [tool.splent.contract.extensible]
 services  = ["AuthenticationService", "OneTimeTokenService"]
-templates = ["auth/admin/user_form.html", "auth/admin/users.html", "auth/confirm_email.html", "auth/login_form.html", "auth/logout.html", "auth/my_account.html", "auth/reauthenticate.html", "hooks/anonymous_sidebar_items.html", "hooks/authenticated_sidebar_items.html", "hooks/footer_login.html", "hooks/my_account_sidebar_item.html", "hooks/navbar_anonymous.html", "hooks/navbar_authenticated.html", "hooks/public_nav.html", "hooks/users_sidebar_item.html"]
+templates = ["auth/admin/user_form.html", "auth/admin/users.html", "auth/confirm_email.html", "auth/delete_account.html", "auth/login_form.html", "auth/logout.html", "auth/my_account.html", "auth/reauthenticate.html", "hooks/anonymous_sidebar_items.html", "hooks/authenticated_sidebar_items.html", "hooks/footer_login.html", "hooks/my_account_sidebar_item.html", "hooks/navbar_anonymous.html", "hooks/navbar_authenticated.html", "hooks/public_nav.html", "hooks/users_sidebar_item.html"]
 models    = ["AuthToken", "ThrottleFailure", "User"]
 hooks     = ["admin.bar.context", "auth.login.error_hint", "auth.login.form_footer", "auth.login.providers", "auth.reauthenticate.methods", "layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.footer", "layout.nav.end", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
 routes    = true
@@ -173,6 +174,12 @@ AUTH_REMEMBER_DAYS = 30
 # that signs out by POST, so a link or an image on another site cannot sign
 # anyone out. auth 2.0 turns it off.
 AUTH_LOGOUT_GET = true
+# Whether a person may delete their own account from My account. The
+# features that keep something of the account remove it, or keep it without
+# the account, as it goes (the user-deleting signal). A product whose
+# accounts an institution hands out and takes back turns it off, and an
+# administrator deletes them from the accounts screen.
+AUTH_SELF_DELETION = true
 
 # ── Parameters ────────────────────────────────────────────────────────────
 # The type and limits of each key above, which product:validate checks a
@@ -202,6 +209,7 @@ AUTH_PASSWORD_BREACH_TIMEOUT = { type = "float", min = 0.1, bind = "deploy", hel
 AUTH_REAUTH_SECONDS = { type = "int", min = 1, bind = "derivation", help = "Seconds a sign-in counts as recent for what asks for one." }
 AUTH_REMEMBER_DAYS = { type = "int", min = 0, bind = "derivation", help = "Days a Remember me cookie keeps a browser signed in. 0 takes the box off the login form." }
 AUTH_LOGOUT_GET = { type = "bool", bind = "derivation", help = "Whether a plain GET of /logout still signs out. auth 2.0 turns it off." }
+AUTH_SELF_DELETION = { type = "bool", bind = "derivation", help = "Whether a person may delete their own account from My account." }
 # Whether an account whose address nobody confirmed is kept out of sign-in.
 # Unset keeps it out exactly when a feature that confirms addresses
 # (confirmemail) is installed, which is what auth always did. true keeps it
