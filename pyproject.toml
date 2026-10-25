@@ -12,12 +12,7 @@ license-files = ["COPYING", "COPYING.LESSER"]
 authors = [{ name = "DiversoLab", email = "diversolab@us.es" }]
 dependencies = [
     "email_validator",
-    # models.py stores UTC timestamps with pytz.
     "pytz>=2024.1",
-    # role_required lives in the framework, so an older one breaks this
-    # feature at import time rather than at first use. The menu registry
-    # the entries go into and shell(), which the pages extend, came in
-    # 1.20.0.
     "splent_framework>=1.20.0",
 ]
 
@@ -29,13 +24,6 @@ include-package-data = true
 where = ["src"]
 exclude = ["*.tests", "*.tests.*"]
 
-# ── Feature Contract (auto-generated) ────────────────────────────────────────
-# Run `splent feature:contract --write` to refresh it from the source.
-# A refresh keeps description, category, tags, env,
-# requires.features_manual (dependencies invisible to static analysis),
-# requires.features_optional (what the scan infers is added to it)
-# and provides.routes_manual (routes built from configuration at
-# registration time, which have no literal path to find in source).
 [tool.splent.contract]
 description = "Accounts, login, logout, sessions and one password policy for every form that sets a password"
 archetype = "full"
@@ -73,7 +61,6 @@ models    = ["AuthToken", "ThrottleFailure", "User"]
 hooks     = ["admin.bar.context", "auth.login.error_hint", "auth.login.form_footer", "auth.login.providers", "auth.reauthenticate.methods", "layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.footer", "layout.nav.end", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
 routes    = true
 
-# ── Configuration ─────────────────────────────────────────────────────────
 [tool.splent.config]
 # "Log in" in the public header. A site where staff reach the panel by
 # typing the URL turns it off.
@@ -181,15 +168,6 @@ AUTH_LOGOUT_GET = true
 # administrator deletes them from the accounts screen.
 AUTH_SELF_DELETION = true
 
-# ── Parameters ────────────────────────────────────────────────────────────
-# The type and limits of each key above, which product:validate checks a
-# product's value against and the framework (1.22.0 and later) resolves at
-# boot: default < product < environment, a value of the wrong type or out of
-# range stopping the start instead of falling back to the default. An older
-# framework ignores it. runtime: the settings panel may change it, and wins
-# over the environment; deploy: the deployment's .env decides it;
-# derivation: the product decides it, and an environment that changes it is
-# drift.
 [tool.splent.config_schema]
 AUTH_NAV_LOGIN = { type = "bool", bind = "runtime", label = "Log in link in the header", help = "The way in at the far right of the public nav. Off suits a site where staff reach the panel by typing the URL." }
 AUTH_FOOTER_LOGIN = { type = "bool", bind = "runtime", label = "Log in link in the footer", help = "A quiet way in from the footer, for sites that keep it out of the nav." }
@@ -210,20 +188,5 @@ AUTH_REAUTH_SECONDS = { type = "int", min = 1, bind = "derivation", help = "Seco
 AUTH_REMEMBER_DAYS = { type = "int", min = 0, bind = "derivation", help = "Days a Remember me cookie keeps a browser signed in. 0 takes the box off the login form." }
 AUTH_LOGOUT_GET = { type = "bool", bind = "derivation", help = "Whether a plain GET of /logout still signs out. auth 2.0 turns it off." }
 AUTH_SELF_DELETION = { type = "bool", bind = "derivation", help = "Whether a person may delete their own account from My account." }
-# Whether an account whose address nobody confirmed is kept out of sign-in.
-# Unset keeps it out exactly when a feature that confirms addresses
-# (confirmemail) is installed, which is what auth always did. true keeps it
-# out regardless; false lets unverified accounts sign in even with one. An
-# account switched off by an administrator stays out whatever this says. An
-# account carried over from an older site (account_origin "legacy_v2") signs
-# in unconfirmed whatever this says, and confirms its address before
-# changing it, connecting a provider, creating a token that writes or
-# publishing (User.may_act_sensitively). Declared here alone: a bool has no
-# word for "unset", so [tool.splent.config] cannot give it a default.
 AUTH_REQUIRE_VERIFIED_EMAIL = { type = "bool", bind = "derivation", help = "Whether an account whose address nobody confirmed is kept out of sign-in. Unset: only when a feature that confirms addresses is installed." }
-# The password create-user gives the new account, for a script that must not
-# put it on the command line, where the shell history and the process list
-# keep it. Click reads it from the environment when the command runs. A
-# credential, so it has no default and is declared here alone: a line in
-# [tool.splent.config] would land in every product's .env.
 AUTH_NEW_USER_PASSWORD = { type = "secret", help = "The password feature:auth create-user gives the new account when --password is left out, read when the command runs." }
