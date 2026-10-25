@@ -369,6 +369,56 @@ but for the reader's language. While `AUTH_LOGOUT_GET` is on (the default
 for this minor) a GET still signs out, for the links that are not forms
 yet. Off, a GET shows a page whose button signs out by POST.
 
+## The login throttle
+
+Every place that takes a password is a place to guess one, so the login
+form and `/account/reauthenticate` count failed logins and refuse a caller
+who has made too many: the form comes back with status `429`, a
+`Retry-After` header and "Too many failed attempts". The failures are
+counted in the product's database, table `auth_throttle_failure`, so every
+worker of every container shares one count, with no Redis and no
+configuration (`throttle.py`). Three budgets are kept over one window:
+
+| Setting | Default | Counts |
+|---|---|---|
+| `AUTH_LOGIN_MAX_ATTEMPTS` | 10 | Failed logins from one address against one account, checked before the password is |
+| `AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS` | 50 | Failed logins against one account from every address together, for a guesser who rotates addresses |
+| `AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS` | 200 | Failed logins from one address against every account together, for one address spraying a password across many accounts. Not cleared by a success |
+| `AUTH_LOGIN_WINDOW_SECONDS` | 900 | The window all three are counted over, in seconds |
+
+- **Never a lockout.** The account budget is checked only after a wrong
+  password, so whoever types the right one gets in however much noise a
+  stranger has made, and a stranger cannot lock the owner out.
+- **One account, however it is spelled.** A bucket counts against the
+  account the typed address reaches (its canonical address), so every
+  spelling of it shares one budget.
+- **Nothing the caller sent is stored.** A bucket is an HMAC-SHA256 of what
+  it counts, keyed by the product's `SECRET_KEY`. Each row carries the
+  moment it leaves its window, and every write removes a batch of expired
+  rows, so no cron is needed.
+- **`0` turns a budget off.** The address budget refuses everyone behind
+  that address once spent, so a product where a whole campus shares one
+  public address may want a higher `AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS`. The
+  four are of `deploy` bind: change one in the product's
+  `[tool.splent.config]`, then build and deploy, so every host gets it.
+
+The address is `request.remote_addr`, never `X-Forwarded-For`, which any
+caller can write. Behind a reverse proxy that is the proxy itself unless
+the product sets `SPLENT_TRUSTED_PROXIES` (the number of proxies in front,
+`1` behind the nginx feature), which makes the framework install
+Werkzeug's `ProxyFix`. Without it every visitor shares the proxy's address,
+and the address budget counts them together.
+
+The table comes with the migration `auth0003_throttle` (auth 1.19.0), which
+the production container applies when it starts; in development run
+`splent db:upgrade`. Until the table exists, or while the database does not
+answer, each worker counts on its own, as auth did before, and the log says
+so once (the warning ends `Run splent db:upgrade.` when the table is
+missing). It is never a 500.
+
+apikeys throttles its token endpoint, `POST /api/v1/auth/tokens`, on the
+same machinery and the same table, with budgets of its own.
+
 ## My account
 
 `/account` is every signed-in person's: the address (a new one needs the
@@ -548,11 +598,66 @@ database. It asks for the password without echo; a script sets
 `AUTH_NEW_USER_PASSWORD` in the environment instead, so the password stays
 out of the shell history and the process list.
 
+## Settings
+
+Every setting is a typed parameter in `[tool.splent.config_schema]`, so
+`product:validate` checks a product's value and the framework refuses a
+wrong one at boot. `derivation` ones are the product's decision, `deploy`
+ones each deployment's, and `runtime` ones an administrator may change in
+the panel.
+
+| Setting | Type | Bind | Default | |
+|---|---|---|---|---|
+| `AUTH_NAV_LOGIN` | bool | runtime | `true` | "Log in" at the far right of the public header. Off suits a site where staff reach the panel by typing the URL |
+| `AUTH_FOOTER_LOGIN` | bool | runtime | `false` | A quiet login link in the footer, for sites that keep it out of the nav |
+| `AUTH_LOGIN_LAYOUT` | template | derivation | empty | The shell the sign-in page renders in. Empty means the application shell; a product with a public shell names it, so its front door does not look like another site |
+| `AUTH_LANDING_ENDPOINT` | endpoint | derivation | `public.index` | Where logging in and out sends a reader who asked for no page (see [The login page](#the-login-page)) |
+| `AUTH_LOGIN_MAX_ATTEMPTS`, `AUTH_LOGIN_MAX_ACCOUNT_ATTEMPTS`, `AUTH_LOGIN_MAX_ADDRESS_ATTEMPTS` | int, at least `0` | deploy | `10`, `50`, `200` | [The login throttle](#the-login-throttle) |
+| `AUTH_LOGIN_WINDOW_SECONDS` | int, at least `1` | deploy | `900` | [The login throttle](#the-login-throttle) |
+| `AUTH_PASSWORD_MIN_LENGTH` | int, `8` to `128` | derivation | `8` | [Password policy](#password-policy) |
+| `AUTH_PASSWORD_CONFIRM`, `AUTH_PASSWORD_BREACH_CHECK` | bool | derivation | `false` | [Password policy](#password-policy) |
+| `AUTH_PASSWORD_BREACH_URL` | url, `https?://.+` | deploy | Have I Been Pwned's | [Password policy](#password-policy) |
+| `AUTH_PASSWORD_BREACH_TIMEOUT` | float, at least `0.1` | deploy | `3` | [Password policy](#password-policy) |
+| `AUTH_REAUTH_SECONDS` | int, at least `1` | derivation | `900` | [A recent sign-in](#a-recent-sign-in) |
+| `AUTH_REMEMBER_DAYS` | int, at least `0` | derivation | `30` | [Sessions](#sessions) |
+| `AUTH_LOGOUT_GET` | bool | derivation | `true` | [Sessions](#sessions). auth 2.0 turns it off |
+| `AUTH_SELF_DELETION` | bool | derivation | `true` | [My account](#my-account) |
+| `AUTH_REQUIRE_VERIFIED_EMAIL` | bool | derivation | unset | [Account state](#account-state). Declared in the schema alone, since a bool has no word for "unset" |
+| `AUTH_MIGRATION_LEGACY_ROLE` | str, `admin`, `staff` or `user` | deploy | empty | Read once, by the migration that introduced roles (`auth0002_role`), as the role every existing account gets. Empty lets it decide only when there is nothing to decide (no account, or one, which stays admin); with several it fails and says what to set. Changing it afterwards changes nothing |
+| `AUTH_MIGRATION_INACTIVE_ACCOUNTS` | str, `pending` or `disabled` | deploy | empty | Read once, by `auth0004_account_state` (see [Account state](#account-state)) |
+| `AUTH_NEW_USER_PASSWORD` | secret | | unset | [The first account](#the-first-account). Declared in the schema alone, so it lands in no product's `.env` |
+
+A migration reads its setting from the environment it runs in: in
+development `splent product:env --merge --dev` and then `splent db:upgrade`;
+in production `splent product:build` writes it to the deploy bundle's
+example, `splent product:deploy` brings it in, and the container applies the
+migration when it starts.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `splent feature:auth create-user EMAIL [--role ROLE] [--password ...]` | Create an account that signs in right away (see [The first account](#the-first-account)) |
+| `splent feature:auth list-users` | List the accounts of the active product |
+| `splent feature:auth set-password EMAIL` | Change any account's password. The policy applies, and the account's sessions end |
+| `splent feature:auth set-role EMAIL ROLE` | Change any account's role: `admin`, `staff` or `user` |
+| `splent feature:auth set-service-account EMAIL [--off]` | See [Service accounts](#service-accounts) |
+| `splent feature:auth require-password-reset EMAIL [--off]` | See [A new password before the next sign-in](#a-new-password-before-the-next-sign-in) |
+| `splent feature:auth purge-tokens` | Remove the expired one-time links (reset, confirmation) |
+
+While a product is deployed they run against the deployment from the CLI,
+or in its web container.
+
 ## Use it in a product
 
 ```bash
 splent feature:add splent_feature_auth
 ```
+
+It requires no other feature; with legal, My account's rights stay open
+while a legal text waits to be accepted. In the OpenHubs line it is the
+mandatory feature of `identidad`, and every feature with a screen for
+administrators or a signed-in account requires it.
 
 ## Develop
 
