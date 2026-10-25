@@ -642,6 +642,40 @@ database. It asks for the password without echo; a script sets
 `AUTH_NEW_USER_PASSWORD` in the environment instead, so the password stays
 out of the shell history and the process list.
 
+## The migrations that ask
+
+Two of auth's migrations meet accounts that predate a column and ask the
+operator how to read them, through a setting brought into the environment
+the migration runs in (see [Settings](#settings)). Both read it once:
+changing it afterwards changes nothing.
+
+`auth0002_role` adds the `role` column to `user`. It runs on a database that
+holds accounts when a product upgrades auth from a release older than
+1.7.0. New accounts get `user`; the existing ones get
+`AUTH_MIGRATION_LEGACY_ROLE`, since only the operator knows the right one:
+
+| Existing accounts | `AUTH_MIGRATION_LEGACY_ROLE` empty | Set to `admin`, `staff` or `user` |
+|---|---|---|
+| None or one | One gets `admin`, the old one-administrator setup | That role |
+| Several | The migration stops before touching the table, and says what to set | That role, for all of them |
+
+It stops before any DDL, since MariaDB cannot roll back an added column, so
+the table is never left half migrated. Choose `user` where strangers can
+create accounts (a product with signup), so none of them becomes an
+administrator, and promote the staff once the column exists:
+
+```bash
+splent feature:auth set-role admin@example.com admin
+```
+
+Choose `admin` to keep every existing account an administrator. The
+migration prints how many accounts it backfilled
+(`auth0002_role: 3 existing user(s) backfilled to role 'user'.`), and
+`splent feature:auth list-users` shows them.
+
+`auth0004_account_state` reads `AUTH_MIGRATION_INACTIVE_ACCOUNTS` (see
+[Account state](#account-state)).
+
 ## Settings
 
 Every setting is a typed parameter in `[tool.splent.config_schema]`, so
