@@ -71,7 +71,7 @@
                        quoted attribute no quote in it can leave. #}
                     <form method="POST" class="d-inline"
                           action="{{ url_for('auth.admin_users_delete', user_id=user.id) }}"
-                          onsubmit='return confirm({{ _("Delete %(email)s for good?", email=user.email) | striptags | tojson }})'>
+                          data-confirm-tone="danger" data-confirm="{{ _("Delete %(email)s for good?", email=user.email) | striptags }}">
                         {{ confirm_form.hidden_tag() }}
                         <button class="btn btn-sm btn-outline-danger" type="submit">{{ _('Delete') }}</button>
                     </form>
