@@ -53,8 +53,9 @@ from splent_io.splent_feature_auth.throttle import (
     login_address_throttle,
     login_source_throttle,
 )
+from splent_framework.roles import ADMIN_ROLES
 from splent_framework.services.service_locator import get_service_class
-from splent_framework.urls import safe_next_url
+from splent_framework.urls import has_endpoint, safe_next_url
 
 
 authentication_service = AuthenticationService()
@@ -290,8 +291,6 @@ def logout():
 # own model, and this is where they are managed: with the role in plain sight,
 # a switch to deactivate, and a way to set a new password.
 
-ACCOUNT_ROLES = ("admin",)
-
 
 def _panel_url() -> str:
     """The admin dashboard, for the breadcrumb and the footer, when the
@@ -301,7 +300,7 @@ def _panel_url() -> str:
     page. Who may open the panel is the admin feature's call, so it is asked
     through its service (AdminService.can_open_panel) rather than guessed.
     """
-    if "admin.dashboard" not in current_app.view_functions:
+    if not has_endpoint("admin.dashboard"):
         return ""
     try:
         admin_service = get_service_class(current_app, "AdminService")
@@ -330,11 +329,13 @@ def _refuse_self_lockout(user: User, form: UserEditForm) -> str | None:
 
 
 @auth_bp.route("/admin/users", methods=["GET"])
-@role_required(*ACCOUNT_ROLES)
+@role_required(*ADMIN_ROLES)
 def admin_users():
+    page = authentication_service.accounts_page()
     return render_template(
         "auth/admin/users.html",
-        users=authentication_service.list_accounts(),
+        users=page.items,
+        page=page,
         panel_url=_panel_url(),
         confirm_form=ConfirmForm(),
         confirms_addresses=email_confirmation_installed(),
@@ -342,7 +343,7 @@ def admin_users():
 
 
 @auth_bp.route("/admin/users/new", methods=["GET", "POST"])
-@role_required(*ACCOUNT_ROLES)
+@role_required(*ADMIN_ROLES)
 def admin_users_new():
     form = UserCreateForm()
     if form.validate_on_submit():
@@ -366,7 +367,7 @@ def admin_users_new():
 
 
 @auth_bp.route("/admin/users/<int:user_id>/edit", methods=["GET", "POST"])
-@role_required(*ACCOUNT_ROLES)
+@role_required(*ADMIN_ROLES)
 def admin_users_edit(user_id):
     user = User.query.get(user_id)
     if user is None:
@@ -408,7 +409,7 @@ def admin_users_edit(user_id):
 
 
 @auth_bp.route("/admin/users/<int:user_id>/delete", methods=["POST"])
-@role_required(*ACCOUNT_ROLES)
+@role_required(*ADMIN_ROLES)
 def admin_users_delete(user_id):
     """Remove an account, which is rarely what an administrator wants.
 

@@ -737,6 +737,12 @@ class AuthenticationService(BaseService):
     def list_accounts(self) -> list[User]:
         return self.repository.model.query.order_by(self.repository.model.id).all()
 
+    def accounts_page(self):
+        """The page of accounts the request asks for, oldest first."""
+        from splent_framework.pages import page_of
+
+        return page_of(self.repository.model.query.order_by(self.repository.model.id))
+
     def get_authenticated_user(self) -> User | None:
         if current_user.is_authenticated:
             return current_user

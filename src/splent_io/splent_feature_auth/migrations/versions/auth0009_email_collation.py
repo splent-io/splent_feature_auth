@@ -69,8 +69,9 @@ def table_collation(bind) -> str:
 def clashes_under(bind, collation: str) -> list[list[int]]:
     """The ids of the accounts whose addresses ``collation`` takes for one,
     a list for each address."""
+    # The table, the column and the collation are this migration's constants.
     rows = bind.execute(
-        sa.text(
+        sa.text(  # splent: allow sql-from-string
             f"SELECT GROUP_CONCAT(id ORDER BY id) FROM `{TABLE}` "
             f"WHERE {COLUMN} IS NOT NULL "
             f"GROUP BY {COLUMN} COLLATE {collation} HAVING COUNT(*) > 1"

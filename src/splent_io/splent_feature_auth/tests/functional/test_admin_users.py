@@ -378,3 +378,21 @@ def test_an_address_cannot_break_out_of_the_delete_confirmation(admin_client, te
         if "for good?" in html_module.unescape(q)
     ]
     assert [q for q in questions if hostile in q] == [f"Delete {hostile} for good?"]
+
+
+def test_the_accounts_come_a_page_at_a_time(admin_client, test_app):
+    """It drew every account there was in one table."""
+    with test_app.app_context():
+        for name in ("second", "third"):
+            db.session.add(
+                User(email=f"{name}@example.com", password="pass1234", active=True)
+            )
+        db.session.commit()
+
+    first = admin_client.get("/admin/users?per_page=2").get_data(as_text=True)
+    second = admin_client.get("/admin/users?per_page=2&page=2").get_data(as_text=True)
+
+    # The signed-in administrator's address is in the header of both.
+    assert "second@example.com" in first and "third@example.com" not in first
+    assert "third@example.com" in second and "second@example.com" not in second
+    assert 'class="pagination' in first

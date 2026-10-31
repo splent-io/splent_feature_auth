@@ -256,15 +256,9 @@ def _keep_the_rights_open() -> None:
     Looked up by name: legal is optional, and an import statement would
     make it a requirement of the contract.
     """
-    import importlib
+    from splent_framework.optional import optional_attr
 
-    try:
-        registry = importlib.import_module(_LEGAL_REGISTRY)
-    except ModuleNotFoundError as e:
-        if e.name and _LEGAL_REGISTRY.startswith(e.name):
-            return
-        raise
-    register = getattr(registry, "register_gate_exemption", None)
+    register = optional_attr(_LEGAL_REGISTRY, "register_gate_exemption")
     if register is None:
         return
     for endpoint in _ALWAYS_OPEN:
