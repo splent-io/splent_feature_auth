@@ -1,6 +1,6 @@
 <li class="sidebar-item {{ 'active' if request.endpoint == 'auth.my_account' else '' }}">
     <a class="sidebar-link" href="{{ url_for('auth.my_account') }}">
-        <i class="align-middle" data-feather="user"></i> <span
+        {{ icon('user', size=24, class_='align-middle') }} <span
             class="align-middle">{{ _('My account') }}</span>
     </a>
 </li>

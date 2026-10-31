@@ -1,6 +1,6 @@
 <li class="sidebar-item">
     <a class="sidebar-link" href="{{ url_for('auth.logout') }}">
-        <i class="align-middle" data-feather="log-out"></i> <span
+        {{ icon('log-out', size=24, class_='align-middle') }} <span
             class="align-middle">{{ _('Log out') }}</span>
     </a>
 </li>

@@ -1,5 +1,5 @@
 <div class="dropdown-menu dropdown-menu-end">
     <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
-        <i class="align-middle me-1" data-feather="log-out"></i>{{ _('Log out') }}
+        {{ icon('log-out', size=24, class_='align-middle me-1') }}{{ _('Log out') }}
     </a>
 </div>
