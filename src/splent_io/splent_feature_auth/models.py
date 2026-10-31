@@ -159,6 +159,9 @@ class User(db.Model, UserMixin):
     My account never do.
     """
 
+    # Kept by the feature itself: not in the admin panel's generic screens.
+    __admin_internal__ = True
+
     # A unique index, named as auth0004_account_state creates it. Created
     # after the table, so a second account with the very same address is
     # refused by the email key first and the refusal names the column people
@@ -454,6 +457,9 @@ class ThrottleFailure(db.Model):
     nobody needs any more.
     """
 
+    # Kept by the feature itself: not in the admin panel's generic screens.
+    __admin_internal__ = True
+
     __tablename__ = "auth_throttle_failure"
     __table_args__ = (
         db.Index("ix_auth_throttle_failure_bucket_expires", "bucket", "expires_at"),
@@ -478,6 +484,9 @@ class AuthToken(db.Model):
     mailed to, so a link stops working when the account's address changes
     under it. ``used_at`` is set once, by the redemption that wins.
     """
+
+    # Kept by the feature itself: not in the admin panel's generic screens.
+    __admin_internal__ = True
 
     __tablename__ = "auth_token"
     __table_args__ = (
