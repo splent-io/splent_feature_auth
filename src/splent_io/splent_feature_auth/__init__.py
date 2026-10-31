@@ -25,6 +25,11 @@ def init_feature(app):
     from .lifecycle import install as announce_account_changes
 
     register_service(app, "AuthenticationService", AuthenticationService)
+    # What a new password has to be, for the forms that set one (signup's
+    # too) to say before it is typed (UXA-46).
+    from .passwords import requirements as password_requirements
+
+    app.add_template_global(password_requirements, name="password_requirements")
     # The one-time links other features mail (reset, confirmemail).
     from .tokens import OneTimeTokenService
 

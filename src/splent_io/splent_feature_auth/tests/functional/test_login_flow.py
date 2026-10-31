@@ -204,3 +204,17 @@ def test_the_gate_message_speaks_the_readers_language(
     response = test_client.get("/admin/users", follow_redirects=True)
     assert response.request.path == url_for("auth.login")
     assert expected in response.get_data(as_text=True)
+
+
+def test_the_login_form_lets_the_browser_fill_it_and_show_the_password(test_client):
+    # UXA-45: an email field a password manager recognises, the current
+    # password marked as such, and a button that shows it (data-reveal).
+    import re
+
+    body = test_client.get("/login").data.decode()
+    email = re.search(r'<input[^>]*name="email"[^>]*>', body).group(0)
+    password = re.search(r'<input[^>]*name="password"[^>]*>', body).group(0)
+
+    assert 'type="email"' in email and 'autocomplete="username"' in email
+    assert 'autocomplete="current-password"' in password
+    assert "data-reveal" in password

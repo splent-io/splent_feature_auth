@@ -4,6 +4,8 @@ The accounts screen is for administrators, so before this existed a reader or
 an editor could not change the password somebody else had chosen for them.
 """
 
+import re
+
 import pytest
 
 from splent_framework.db import db
@@ -156,3 +158,17 @@ def test_an_invalid_email_is_refused(test_client, test_app):
     client = _sign_in(test_client, test_app, "reader@example.com")
     client.post("/account", data={"email": "not an address"})
     assert _user(test_app, "reader@example.com") is not None
+
+
+def test_the_new_password_says_what_it_has_to_be(test_client, test_app):
+    # UXA-46: the least length is said before the password is typed.
+    from splent_io.splent_feature_auth.passwords import min_length
+
+    _sign_in(test_client, test_app, "rules@example.com")
+    body = test_client.get("/account").data.decode()
+
+    with test_app.app_context():
+        least = min_length()
+    assert f"At least {least} characters." in body
+    field = re.search(r'<input[^>]*name="new_password"[^>]*>', body).group(0)
+    assert "data-reveal" in field

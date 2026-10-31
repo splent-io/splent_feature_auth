@@ -48,7 +48,7 @@
 
             <div class="form-field mb-3">
                 {{ form.email.label(class="form-label") }}
-                {{ form.email(class="form-control" ~ (" is-invalid" if form.email.errors else ""), placeholder=_('Your email address')) }}
+                {{ form.email(class="form-control" ~ (" is-invalid" if form.email.errors else ""), type="email", autocomplete="username", spellcheck="false", autocapitalize="none") }}
                 {% for error in form.email.errors %}
                     <p class="form-error text-danger small">{{ error }}</p>
                 {% endfor %}
@@ -56,7 +56,7 @@
 
             <div class="form-field mb-3">
                 {{ form.password.label(class="form-label") }}
-                {{ form.password(class="form-control" ~ (" is-invalid" if form.password.errors else ""), placeholder=_('Your password')) }}
+                {{ form.password(class="form-control" ~ (" is-invalid" if form.password.errors else ""), autocomplete="current-password", **{"data-reveal": ""}) }}
                 {% for error in form.password.errors %}
                     <p class="form-error text-danger small">{{ error }}</p>
                 {% endfor %}

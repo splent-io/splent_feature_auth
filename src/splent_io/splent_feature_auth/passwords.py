@@ -232,3 +232,14 @@ class PasswordPolicy:
                 problem = None
         if problem:
             raise ValidationError(problem)
+
+
+def requirements() -> str:
+    """What a new password has to be, said before it is typed: its least
+    length, and that one found in a known breach is refused when it is."""
+    from flask_babel import gettext
+
+    text = gettext("At least %(n)s characters.", n=min_length())
+    if breach_check_enabled():
+        text += " " + gettext("Passwords found in known data breaches are refused.")
+    return text
