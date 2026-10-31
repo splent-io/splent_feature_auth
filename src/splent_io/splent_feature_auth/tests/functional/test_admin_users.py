@@ -357,30 +357,24 @@ def test_the_list_offers_delete_for_others_but_not_for_you(admin_client, test_ap
 @pytest.mark.usefixtures("in_english")
 def test_an_address_cannot_break_out_of_the_delete_confirmation(admin_client, test_app):
     """Public signup accepts quotes, plus signs and backticks in the local
-    part, and the address was written into an inline confirm('...'). HTML
-    escaping does not help there: the browser decodes &#39; back into a quote
-    before the script runs, so the address ran as code in the admin's
-    browser."""
-    hostile = "x'+alert`1`+'@example.com"
+    part, and the address was written into an inline confirm('...'), where
+    the browser decoded &#39; back into a quote before the script ran. The
+    question is now the framework's data-confirm: an escaped attribute that
+    no handler of the page runs."""
+    hostile = "x'+alert`1`+'\"<b>@example.com"
     with test_app.app_context():
         db.session.add(User(email=hostile, password="irrelevant1", active=True))
         db.session.commit()
 
     html = admin_client.get("/admin/users").get_data(as_text=True)
 
-    # What the browser runs: the attribute, HTML-decoded, must be one call
-    # whose single argument is the whole sentence as a JSON string.
     import html as html_module
-    import json
     import re
 
-    scripts = [
-        html_module.unescape(m)
-        for m in re.findall(r"onsubmit='([^']*)'", html)
-        if "for good?" in html_module.unescape(m)
+    assert "onsubmit=" not in html
+    questions = [
+        html_module.unescape(q)
+        for q in re.findall(r'data-confirm="([^"]*)"', html)
+        if "for good?" in html_module.unescape(q)
     ]
-    hostile_calls = [s for s in scripts if "alert" in s]
-    assert len(hostile_calls) == 1
-    call = re.fullmatch(r"return confirm\((\".*\")\)", hostile_calls[0])
-    assert call, hostile_calls[0]
-    assert json.loads(call.group(1)) == f"Delete {hostile} for good?"
+    assert [q for q in questions if hostile in q] == [f"Delete {hostile} for good?"]
