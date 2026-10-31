@@ -54,6 +54,7 @@ from splent_io.splent_feature_auth.throttle import (
     login_source_throttle,
 )
 from splent_framework.services.service_locator import get_service_class
+from splent_framework.urls import safe_next_url
 
 
 authentication_service = AuthenticationService()
@@ -75,32 +76,6 @@ def landing_url():
         return url_for(endpoint)
     except BuildError:
         return "/"
-
-
-def safe_next_url(candidate) -> str | None:
-    """The ``next`` a login may honour, or None when it must not.
-
-    flask-login sends a reader who met a gate to /login?next=<the page>, and
-    the login used to drop it on the floor: a reader who followed a link to
-    a course landed on the home page and had to find the course again.
-
-    Only a path on this site qualifies. A full URL, a protocol-relative
-    "//elsewhere.example", the backslash spelling browsers read the same
-    way, or a scheme would make the login an open redirect, so those are
-    ignored rather than refused with an error, since the reader did not
-    write them.
-    """
-    if not isinstance(candidate, str):
-        return None
-    candidate = candidate.strip()
-    if not candidate.startswith("/") or candidate[1:2] in ("/", "\\"):
-        return None
-    if any(ord(char) < 32 for char in candidate):
-        return None
-    parts = urlsplit(candidate)
-    if parts.scheme or parts.netloc:
-        return None
-    return candidate
 
 
 def return_url() -> str | None:
