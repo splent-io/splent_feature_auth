@@ -13,6 +13,7 @@ confirmation links, the accounts screen, the terminal and the keys.
 import pytest
 import sqlalchemy as sa
 from click.testing import CliRunner
+from flask_babel import force_locale
 
 from splent_framework.db import db
 from splent_io.splent_feature_auth.commands import set_role
@@ -180,7 +181,8 @@ class TestTheLinks:
 
 class TestTheAdministration:
     def test_the_accounts_screen_refuses_another_case(self, test_app, ada):
-        with test_app.app_context():
+        # The message is asserted in English, whatever the product speaks.
+        with test_app.test_request_context("/"), force_locale("en"):
             with pytest.raises(ValueError, match="already has an account"):
                 AuthenticationService().create_account(
                     email="ADA@example.com", password=PASSWORD, role="user"

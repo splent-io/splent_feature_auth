@@ -160,7 +160,7 @@ def test_an_invalid_email_is_refused(test_client, test_app):
     assert _user(test_app, "reader@example.com") is not None
 
 
-def test_the_new_password_says_what_it_has_to_be(test_client, test_app):
+def test_the_new_password_says_what_it_has_to_be(test_client, test_app, in_english):
     # UXA-46: the least length is said before the password is typed.
     from splent_io.splent_feature_auth.passwords import min_length
 
