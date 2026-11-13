@@ -61,6 +61,7 @@
                 </td>
                 <td class="text-muted small">{{ user.created_at | time_tag }}</td>
                 <td class="text-end text-nowrap sp-sticky-end">
+                    <div class="d-inline-flex gap-2">
                     <a href="{{ url_for('auth.admin_users_edit', user_id=user.id) }}" class="btn btn-sm btn-outline-primary">{{ _('Edit') }}</a>
                     {% if user.id != current_user.id %}
                     {# Deactivating is the usual answer and lives on the edit
@@ -69,13 +70,14 @@
                        reaches the script as plain text (striptags undoes
                        the HTML escaping) turned into JSON, in a single
                        quoted attribute no quote in it can leave. #}
-                    <form method="POST" class="d-inline"
+                    <form method="POST" class="m-0"
                           action="{{ url_for('auth.admin_users_delete', user_id=user.id) }}"
                           data-confirm-tone="danger" data-confirm="{{ _("Delete %(email)s for good?", email=user.email) | striptags }}">
                         {{ confirm_form.hidden_tag() }}
                         <button class="btn btn-sm btn-outline-danger" type="submit">{{ _('Delete') }}</button>
                     </form>
                     {% endif %}
+                    </div>
                 </td>
             </tr>
             {% endfor %}
