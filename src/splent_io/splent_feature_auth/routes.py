@@ -251,13 +251,17 @@ def remember_allowed() -> bool:
 
 
 # What survives a logout: the reader's language, which is theirs and not the
-# account's. Everything else in the session goes (a provider sign-in left
-# half done, a form waiting for its details, the CSRF token).
-_KEPT_AT_LOGOUT = ("locale",)
+# account's, and Flask-Login's "_remember", the order logout_user() leaves
+# for the response to delete the "Remember me" cookie. Emptied with the
+# rest, the cookie stayed and signed the browser in again on the next page.
+# Everything else in the session goes (a provider sign-in left half done, a
+# form waiting for its details, the CSRF token).
+_KEPT_AT_LOGOUT = ("locale", "_remember")
 
 
 def end_session() -> None:
-    """Sign out and empty the session, keeping only the reader's language."""
+    """Sign out and empty the session, keeping only the reader's language
+    and the order to forget the "Remember me" cookie."""
     logout_user()
     kept = {key: session[key] for key in _KEPT_AT_LOGOUT if key in session}
     session.clear()

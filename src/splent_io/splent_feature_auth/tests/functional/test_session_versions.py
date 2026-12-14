@@ -189,6 +189,22 @@ def test_logging_out_by_post_empties_the_session_but_the_language(test_app, acco
         assert "identities_oauth" not in session
 
 
+@pytest.mark.parametrize("method", ["post", "get"])
+def test_logging_out_forgets_the_remember_me_cookie(test_app, account, method):
+    """Emptying the session after logout_user() threw away its order to
+    delete the cookie, so a browser signed in with "Remember me" was signed
+    in again on the next page."""
+    if method == "get" and not test_app.config["AUTH_LOGOUT_GET"]:
+        pytest.skip("this product signs out by POST only")
+    remembered = _browser(test_app, remember=True)
+    assert remembered.get_cookie("remember_token") is not None
+
+    getattr(remembered, method)("/logout")
+
+    assert remembered.get_cookie("remember_token") is None
+    assert not _signed_in(remembered)
+
+
 def test_a_get_still_logs_out_while_the_transition_lasts(test_app, account):
     browser = _browser(test_app)
     assert test_app.config["AUTH_LOGOUT_GET"] in (True, False)
