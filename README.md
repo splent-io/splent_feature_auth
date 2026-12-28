@@ -367,7 +367,15 @@ token (a reset or confirmation link) or whose body shows one (a new API
 token). It sends `Referrer-Policy: no-referrer`, `Cache-Control: no-store`
 and a `Content-Security-Policy` of `script-src 'self' 'unsafe-inline'`, so
 no script of another site runs there, beside the product's own policy when
-it sets one. A feature calls it from an `after_request` of its blueprint.
+it sets one. `@token_page` does it for every answer of a screen, its error
+pages included. Put it above the screen's other checks.
+
+```python
+@reset_bp.route("/reset/password/<token>")
+@token_page
+@guest_required
+def reset_password(token): ...
+```
 
 ## A new address
 

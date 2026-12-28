@@ -33,6 +33,7 @@ from datetime import timedelta
 from sqlalchemy import delete, select, update
 
 from splent_framework.db import db
+from splent_framework.middleware import middleware
 from splent_io.splent_feature_auth.models import AuthToken, utcnow
 
 #: What a token is for. A token is only ever redeemed for its own purpose.
@@ -194,8 +195,8 @@ class OneTimeTokenService:
 # that shows a new API token carries one in its body. Either reaches anyone
 # the page talks to: the Referer of every image, stylesheet and link on it,
 # a cache that keeps a copy, a script of another site that reads the address
-# or the page. Every feature that serves such a page sends it through
-# keep_token_private, from an after_request handler of its blueprint.
+# or the page. A feature puts @token_page on such a screen, or calls
+# keep_token_private itself when only some answers carry a token.
 
 #: The scripts a page that holds a token may run: its own site's, inline or
 #: not, and none of another site's.
@@ -230,3 +231,11 @@ def keep_token_private(response):
         headers.add("Content-Security-Policy", product.strip())
     headers.add("Content-Security-Policy", TOKEN_PAGE_SCRIPTS)
     return response
+
+
+@middleware
+def token_page(call_next):
+    """The screen of an address that carries a token: whatever it answers, an
+    error page included, goes through :func:`keep_token_private`. Above the
+    screen's other checks, so their answers do too."""
+    return keep_token_private(call_next())

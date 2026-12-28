@@ -4,9 +4,14 @@ keep_token_private sends no Referer, keeps no copy and runs no script of
 another site, beside whatever policy the product sends.
 """
 
-from flask import Flask, Response
+import pytest
+from flask import Flask, Response, abort
 
-from splent_io.splent_feature_auth.tokens import TOKEN_PAGE_SCRIPTS, keep_token_private
+from splent_io.splent_feature_auth.tokens import (
+    TOKEN_PAGE_SCRIPTS,
+    keep_token_private,
+    token_page,
+)
 
 
 def _headers(**config):
@@ -37,3 +42,18 @@ def test_a_policy_the_product_only_reports_is_left_to_the_framework():
         SPLENT_CONTENT_SECURITY_POLICY="default-src 'self'", SPLENT_CSP_REPORT_ONLY=True
     )
     assert headers.getlist("Content-Security-Policy") == [TOKEN_PAGE_SCRIPTS]
+
+
+@pytest.mark.parametrize("fails", [None, lambda: abort(404), lambda: 1 / 0])
+def test_a_token_page_keeps_it_whatever_it_answers(fails):
+    app = Flask(__name__)
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+
+    @app.route("/reset/password/<token>")
+    @token_page
+    def screen(token):
+        return fails() if fails else "page"
+
+    headers = app.test_client().get("/reset/password/abc").headers
+    assert headers["Referrer-Policy"] == "no-referrer"
+    assert headers["Cache-Control"] == "no-store"
