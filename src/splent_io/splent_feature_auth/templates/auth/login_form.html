@@ -24,11 +24,7 @@
 
         <h1>{{ _('Log in') }}</h1>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="alert alert-{{ category }}">{{ message }}</div>
-            {% endfor %}
-        {% endwith %}
+        {{ flashes() }}
 
         {# Errors carry form-error, which the public theme colours, and
            text-danger, which the admin shell's Bootstrap colours, so they

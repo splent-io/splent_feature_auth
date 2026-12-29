@@ -18,14 +18,7 @@
     <a href="{{ url_for('auth.admin_users_new') }}" class="btn btn-success">+ {{ _('New account') }}</a>
 </div>
 
-{% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    {% endfor %}
-{% endwith %}
+{{ flashes() }}
 
 {% if users %}
 <div class="table-responsive">
@@ -70,12 +63,7 @@
                        reaches the script as plain text (striptags undoes
                        the HTML escaping) turned into JSON, in a single
                        quoted attribute no quote in it can leave. #}
-                    <form method="POST" class="m-0"
-                          action="{{ url_for('auth.admin_users_delete', user_id=user.id) }}"
-                          data-confirm-tone="danger" data-confirm="{{ _("Delete %(email)s for good?", email=user.email) | striptags }}">
-                        {{ confirm_form.hidden_tag() }}
-                        <button class="btn btn-sm btn-outline-danger" type="submit">{{ _('Delete') }}</button>
-                    </form>
+                    {{ delete_button(url_for('auth.admin_users_delete', user_id=user.id), question=_('Delete %(email)s for good?', email=user.email), label=_('Delete')) }}
                     {% endif %}
                     </div>
                 </td>
