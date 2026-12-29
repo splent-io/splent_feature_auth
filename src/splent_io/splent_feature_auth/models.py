@@ -1,6 +1,6 @@
 import secrets
 import unicodedata
-from datetime import datetime, timezone
+from datetime import datetime
 
 from flask import current_app, has_app_context
 from flask_login import UserMixin
@@ -9,6 +9,7 @@ from sqlalchemy import and_, event, inspect, not_, or_
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import validates
+from splent_framework.dates import utcnow
 from splent_framework.db import db
 from splent_framework.services.service_locator import get_all_services
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -44,12 +45,6 @@ VERIFIED_BY_ADMIN = "admin"
 VERIFIED_BY_LEGACY_RESET = "legacy_reset"
 VERIFIED_BY_LEGACY_GITHUB = "legacy_github"
 LEGACY_PROOFS = (VERIFIED_BY_LEGACY_RESET, VERIFIED_BY_LEGACY_GITHUB)
-
-
-def utcnow() -> datetime:
-    """Now, in UTC, without the zone, the way every DateTime column here
-    stores it."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def canonical_email(value) -> str | None:

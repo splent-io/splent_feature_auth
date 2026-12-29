@@ -271,7 +271,3 @@ def _unconfirmed_badge():
     from flask_login import current_user
 
     return 1 if getattr(current_user, "is_legacy_unconfirmed", False) else None
-
-
-def inject_context_vars(app):
-    return {}
