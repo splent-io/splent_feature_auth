@@ -53,6 +53,7 @@ from splent_io.splent_feature_auth.throttle import (
     login_address_throttle,
     login_source_throttle,
 )
+from splent_framework.front import guarded_form
 from splent_framework.roles import ADMIN_ROLES
 from splent_framework.services.service_locator import get_service_class
 from splent_framework.urls import has_endpoint, safe_next_url
@@ -137,6 +138,7 @@ def _too_many_attempts(form, retry_after: int):
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 @guest_required
+@guarded_form
 def login():
     """The login form, throttled (see throttle.py).
 
