@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_auth"
-version = "1.30.2"
+version = "1.31.0"
 requires-python = ">=3.13"
 license = "LGPL-3.0-or-later"
 readme = "README.md"
@@ -60,6 +60,9 @@ templates = ["auth/admin/user_form.html", "auth/admin/users.html", "auth/confirm
 models    = ["AuthToken", "ThrottleFailure", "User"]
 hooks     = ["admin.bar.context", "auth.login.error_hint", "auth.login.form_footer", "auth.login.providers", "auth.reauthenticate.methods", "layout.anonymous_sidebar", "layout.authenticated_sidebar", "layout.footer", "layout.nav.end", "layout.navbar.anonymous", "layout.navbar.authenticated", "layout.scripts"]
 routes    = true
+
+[tool.splent.contract.front]
+guarded_form = ["/login"]
 
 [tool.splent.config]
 # "Log in" in the public header. A site where staff reach the panel by
